@@ -1006,6 +1006,7 @@ const saved=readLocal();if(saved)state=saved;
 refreshData();
 if(saved)removeUneditedExample();
 $('undo').disabled=true;
-if(!model?.gl) view='flat';
+view=saved?(model?.gl?'3d':'flat'):'artist';
 new ResizeObserver(request).observe($('viewbox'));
 render(true,true);
+if(view==='artist')showArtist();
