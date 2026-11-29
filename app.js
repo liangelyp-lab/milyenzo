@@ -1,11 +1,13 @@
 'use strict';
+document.addEventListener('contextmenu',event=>{if(event.target.matches('img,canvas'))event.preventDefault();});
 const $=id=>document.getElementById(id);
 const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const mm=n=>Number(n.toFixed(1)).toLocaleString('es-AR');
+const mm=n=>Number(n.toFixed(1)).toLocaleString('en-US');
 const key='taller-vasos-v1';
 const instagram='https://www.instagram.com/milyenzo_/';
-const workshopNote='Si alguna pieza se superpone con otra o queda en una zona donde no se puede aplicar, ajustaremos su ubicación en el taller. El resultado final puede variar un poco respecto de la vista previa.';
+const workshopNote='If stickers overlap or fall outside the usable area, we will adjust their placement in the studio. The finished tumbler may vary slightly from the preview.';
 const handwriting=getComputedStyle(document.documentElement).getPropertyValue('--hand').trim();
+const categoryLabels={'Íconos':'Icons',Frases:'Phrases',Formas:'Shapes'};
 const base={version:1,scaleRevision:3,cup:{top:94,bottom:67,height:181,color:'taupe'},calibration:1,anchor:'',items:[],custom:[],adjustments:{},dimensions:{},yaw:0};
 const clone=structuredClone;
 let state=clone(base), selected=null, view='3d', cat='Todas', history=[], pending=null, gesture=null, flatBox=null;
@@ -23,7 +25,7 @@ function uid(){return globalThis.crypto?.randomUUID?.()||Math.random().toString(
 function validNumber(value,min,max){const n=Number(value);return Number.isFinite(n)&&n>=min&&n<=max?n:null}
 const validSrc=src=>typeof src==='string'&&/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(src)&&src.length<9e6;
 function parseProject(raw){
- if(raw?.version!==1||!Array.isArray(raw.items))throw Error('Elegí un archivo de proyecto de milyenzo_ Lab.');
+ if(raw?.version!==1||!Array.isArray(raw.items))throw Error('Choose a milyenzo_ Lab project file.');
  const v=clone(base);
  for(const [k,min,max] of [['top',40,180],['bottom',32,180],['height',65,370]])v.cup[k]=validNumber(raw.cup?.[k],min,max)??base.cup[k];
  v.cup.color=Object.hasOwn(finish,raw.cup?.color)?raw.cup.color:base.cup.color;
@@ -38,6 +40,7 @@ function parseProject(raw){
   uniqueNames.add(i.id);return validSrc(i.variants[0]?.src)&&validNumber(i.variants[0].w,1,250)&&validNumber(i.variants[0].h,1,350);
  }).map(i=>({
   id:i.id,name:i.name.slice(0,100),category:['Frases','Formas','Íconos'].includes(i.category)?i.category:'Íconos',
+  ...(Object.hasOwn(photoAddonNames,i.addon)?{addon:i.addon}:{}),
   variants:[{id:i.id,w:Number(i.variants[0].w),h:Number(i.variants[0].h),src:i.variants[0].src,label:'',measured:true}],
  }));
  const lookup=new Map([...inventory,...v.custom].map(i=>[i.id,i]));
@@ -74,7 +77,7 @@ function readLocal(){
 }
 function save(){
  try{localStorage.setItem(key,JSON.stringify(state));storageFailed=false;}
- catch{if(!storageFailed){storageFailed=true;showToast('Guardá el proyecto como archivo para conservar los cambios.');}}
+ catch{if(!storageFailed){storageFailed=true;showToast('Your design could not be saved in this browser.');}}
 }
 function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(save,230)}
 addEventListener('pagehide',save);
@@ -127,8 +130,7 @@ function controls(){
  $('viewbox').classList.toggle('turning',view==='3d');
  const degrees=Math.round(mod(state.yaw,360));
  $('angle').textContent=degrees+'°';
- $('hint').firstElementChild.textContent=pending?'Hacé clic sobre el vaso o el desplegado para ubicar la pieza.':view==='flat'?'Arrastrá una pieza para moverla. Los bordes izquierdo y derecho se unen.':'Deslizá hacia los lados para girar · En pantalla táctil, usá dos dedos.';
- $('size-status').textContent=state.anchor?'Escala ajustada con una medida':'Escala fotográfica estimada';
+ $('hint').firstElementChild.textContent=pending?'Click the tumbler or flat wrap to place the sticker.':view==='flat'?'Drag a sticker to move it. Both edges meet at the handle.':'Drag sideways to rotate. On a touchscreen, use two fingers.';
  updateCartHeader();
 }
 function setGallery(open,focus=false){
@@ -139,7 +141,7 @@ function setGallery(open,focus=false){
  if(focus)(open?$('search'):$('gallery-toggle')).focus({preventScroll:true});
 }
 function switchView(next){
- if(next==='3d'&&!model?.gl){next='flat';showToast('Vista plana disponible. Este navegador no ofrece WebGL.');}
+ if(next==='3d'&&!model?.gl){next='flat';showToast('Flat wrap is available. This browser does not support WebGL.');}
  view=next;if(view==='artist')colorOpen=false;controls();request();
  if(view==='artist'){setGallery(false);showArtist();}
 }
@@ -152,19 +154,19 @@ function inspector(){
  const p=current(), node=$('inspector');node.replaceChildren();
  if(!p){
   const line=el('div');
-  line.append(el('strong',pending?'Ubicá la pieza seleccionada':'Sin pieza seleccionada'));
-  line.append(el('small',pending?itemsById.get(pending.item).name:'Elegí una pieza en la galería o usá el botón de mezclar.'));
+  line.append(el('strong',pending?'Place the selected sticker':'No sticker selected'));
+  line.append(el('small',pending?itemsById.get(pending.item).name:'Choose a sticker from the gallery or use Shuffle.'));
   node.append(line);
-  if(pending) node.append(button('Cancelar',()=>{pending=null;controls();inspector();}));
+  if(pending) node.append(button('Cancel',()=>{pending=null;controls();inspector();}));
   return;
  }
  const a=actual(p), line=el('div');
  line.append(el('strong',itemsById.get(p.item).name));
- line.append(el('small',mm(a.w)+' × '+mm(a.h)+' mm '+(a.measured||state.anchor?'· '+Math.round(p.rot)+'°':'estimados · '+Math.round(p.rot)+'°')));
+ line.append(el('small',mm(a.w)+' × '+mm(a.h)+' mm '+(a.measured||state.anchor?'· '+Math.round(p.rot)+'°':'estimated · '+Math.round(p.rot)+'°')));
  const actions=el('div',undefined,'row');
- actions.append(button('−15°',()=>rotatePiece(-15)),button('+15°',()=>rotatePiece(15)),button('Al frente',()=>{
+ actions.append(button('−15°',()=>rotatePiece(-15)),button('+15°',()=>rotatePiece(15)),button('Bring to front',()=>{
   remember();state.items=state.items.filter(v=>v.id!==p.id).concat(p);render();
- }),button('Quitar',removePiece));
+ }),button('Remove',removePiece));
  node.append(line,actions);
 }
 function rotatePiece(diff){
@@ -181,9 +183,9 @@ function fitPiece(p){
  p.v=clamp(p.v,room,1-room);p.u=mod(p.u,1);
 }
 function addPiece(row,slot,u=mod(state.yaw/360,1),v=.49){
- if(!available(row).includes(slot)){showToast('Esa pieza ya está colocada.');return;}
+ if(!available(row).includes(slot)){showToast('That sticker is already placed.');return;}
  const a=actualSlot(row,slot);
- if(a.h>state.cup.height&&a.w>state.cup.height){showToast('La pieza supera la altura útil del vaso.');return;}
+ if(a.h>state.cup.height&&a.w>state.cup.height){showToast('The sticker exceeds the usable height of the tumbler.');return;}
  remember();
  const p={id:uid(),item:row.id,slot,u,v,rot:0};
  state.items.push(p);fitPiece(p);selected=p.id;pending=null;
@@ -194,7 +196,7 @@ function previewCandidate(row,slot){
  pending={item:row.id,slot};selected=null;
  if(view==='artist')switchView('3d');
  if(matchMedia('(max-width: 700px)').matches)setGallery(false);
- controls();inspector();(view==='flat'?flat:modelCanvas).focus({preventScroll:true});showToast('Elegí dónde colocar '+row.name+'.');
+ controls();inspector();(view==='flat'?flat:modelCanvas).focus({preventScroll:true});showToast('Choose where to place '+row.name+'.');
 }
 function gallery(){
  const query=normalize($('search').value.trim()),list=$('cards');list.replaceChildren();
@@ -205,7 +207,7 @@ function gallery(){
   const sample=actualSlot(row,unused[0]||row.id+':0');
   const card=el('article',undefined,'card'+(unused.length?'':' spent'));
   const add=el('button',undefined,'add');add.type='button';add.disabled=!unused.length;
-  add.setAttribute('aria-label','Colocar '+row.name+', '+unused.length+' disponibles');
+  add.setAttribute('aria-label','Place '+row.name+', '+unused.length+' available');
   add.draggable=!!unused.length;
   add.addEventListener('click',()=>previewCandidate(row,unused[0]));
   add.addEventListener('dragstart',e=>{
@@ -216,11 +218,11 @@ function gallery(){
   const art=el('div',undefined,'art');art.append(img);
   const desc=el('div',undefined,'desc');desc.append(el('strong',row.name),el('small',mm(sample.w)+' × '+mm(sample.h)+' mm'));
   add.append(art,desc);
-  const count=el('span',unused.length+'/'+max,'count');count.title='Disponibles / total';
-  const info=button('···',()=>detail(row.id),'info');info.setAttribute('aria-label','Ver tamaños y cantidad de '+row.name);
+  const count=el('span',unused.length+'/'+max,'count');count.title='Available / total';
+  const info=button('···',()=>detail(row.id),'info');info.setAttribute('aria-label','See sizes and quantity for '+row.name);
   card.append(add,count,info);list.append(card);
  }
- $('stock-summary').textContent=free+' de '+total+' disponibles · '+itemsById.size+' motivos';
+ $('stock-summary').textContent=free+' of '+total+' available · '+itemsById.size+' designs';
  $('empty').hidden=list.children.length!==0;
 }
 const imgs=new Map(), rotated=new Map(), masks=new Map();
@@ -265,7 +267,12 @@ function composeAtlas(txContext=tx,cup=state.cup,items=state.items,measure=actua
   }
  }
 }
-function drawFlat(exporting=false){
+function drawHandleWrap(ctx,atlas,x,y,w,h){
+ const split=atlas.width*WRAP_SEAM,firstWidth=w*(1-WRAP_SEAM);
+ ctx.drawImage(atlas,split,0,atlas.width-split,atlas.height,x,y,firstWidth,h);
+ ctx.drawImage(atlas,0,0,split,atlas.height,x+firstWidth,y,w-firstWidth,h);
+}
+function drawFlat(){
  const cv=flat, ctx=flatCtx,rect=cv.getBoundingClientRect();if(!rect.width||!rect.height)return;
  const dpr=Math.min(devicePixelRatio||1,2),w=rect.width,h=rect.height;
  const W=Math.round(w*dpr),H=Math.round(h*dpr);
@@ -277,15 +284,15 @@ function drawFlat(exporting=false){
  const x=(w-width)/2,y=(h-height)/2-6;
  flatBox={x,y,width,height};
  ctx.fillStyle=finish[state.cup.color].css;ctx.fillRect(x,y,width,height);
- const tW=texture.width,tH=texture.height;
- ctx.drawImage(texture,tW/2,0,tW/2,tH,x,y,width/2,height);
- ctx.drawImage(texture,0,0,tW/2,tH,x+width/2,y,width/2,height);
+ drawHandleWrap(ctx,texture,x,y,width,height);
  ctx.strokeStyle='#3922316b';ctx.setLineDash([5,5]);ctx.strokeRect(x,y,width,height);ctx.setLineDash([]);
  ctx.font='12px system-ui';ctx.fillStyle='#493843';ctx.textAlign='center';
- ctx.fillText('Envolvente angular · '+mm(state.cup.height)+' mm de altura útil',w/2,y-13);
+ ctx.fillText('Flat tumbler wrap',w/2,y-13);
+ ctx.textAlign='left';ctx.fillText('Handle',x,y+height+18);
+ ctx.textAlign='right';ctx.fillText('Handle',x+width,y+height+18);
  const p=current();
  if(p){
-  const a=actual(p),cx=x+mod(p.u+.5,1)*width,cy=y+p.v*height,ww=a.w/(TAU*cupRadius(state.cup,p.v))*width,hh=a.h/state.cup.height*height;
+  const a=actual(p),cx=x+mod(p.u-WRAP_SEAM,1)*width,cy=y+p.v*height,ww=a.w/(TAU*cupRadius(state.cup,p.v))*width,hh=a.h/state.cup.height*height;
   ctx.save();ctx.beginPath();ctx.rect(x,y,width,height);ctx.clip();
   for(const off of [-width,0,width]){
    ctx.save();ctx.translate(cx+off,cy);ctx.rotate(rad(p.rot));
@@ -308,7 +315,7 @@ function pointer(e){
  if(e.currentTarget===modelCanvas)return model?.hit(x,y);
  const b=flatBox;if(!b)return null;
  if(x<b.x||x>b.x+b.width||y<b.y||y>b.y+b.height)return null;
- return {u:mod((x-b.x)/b.width-.5,1),v:(y-b.y)/b.height};
+ return {u:mod((x-b.x)/b.width+WRAP_SEAM,1),v:(y-b.y)/b.height};
 }
 function findPlacement(loc){
  for(const p of [...state.items].reverse()){
@@ -435,102 +442,12 @@ function dropdown(options){
 }
 function footer(...children){const f=el('footer');f.append(...children);return f}
 function submit(label){const b=el('button',label,'primary');b.type='submit';return b}
-function fileDownload(value,name){
- const url=URL.createObjectURL(value);
- const a=el('a');a.download=name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
-}
-function canvasBlob(c){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('PNG')), 'image/png'))}
-function pngDensity(png,ppm){
- const b=new Uint8Array(png),chunk=new Uint8Array(21);
- const header=new DataView(chunk.buffer);header.setUint32(0,9);
- chunk.set([112,72,89,115],4);
- header.setUint32(8,ppm);header.setUint32(12,ppm);chunk[16]=1;
- let crc=-1;
- for(const x of chunk.subarray(4,17)){
-  crc^=x;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
- }
- header.setUint32(17,(crc^-1)>>>0);
- const pieces=[b.slice(0,33),chunk];
- const data=new DataView(b.buffer);
- for(let i=33;i+12<=b.length;){
-  const end=i+12+data.getUint32(i);
-  if(data.getUint32(i+4)!==0x70485973)pieces.push(b.slice(i,end));
-  i=end;
- }
- return new Blob(pieces,{type:'image/png'});
-}
-async function piecePNG(row,slot){
- const {v,w,h}=actualSlot(row,slot),img=getImage(v.src);
- await img.decode();
- const c=document.createElement('canvas');
- c.width=Math.max(1,Math.round(w*12));c.height=Math.max(1,Math.round(h*12));
- if(c.width>5200||c.height>5200)throw Error('Tamaño alto');
- c.getContext('2d').drawImage(img,0,0,c.width,c.height);
- return pngDensity(await (await canvasBlob(c)).arrayBuffer(),12000);
-}
-function pieceName(row,slot){
- return normalize(row.name).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')+'-'+(jOf(slot)+1)+'.png';
-}
-async function calibratedPNG(row,slot){
- try{fileDownload(await piecePNG(row,slot),pieceName(row,slot));}
- catch{showToast('No pude exportar este PNG con las medidas actuales.');}
-}
-const crcTable=Uint32Array.from({length:256},(_,x)=>{
- for(let i=0;i<8;i++)x=(x>>>1)^((x&1)?0xedb88320:0);
- return x>>>0;
-});
-function zipStore(entries){
- const enc=new TextEncoder(),blocks=[],directory=[];
- let offset=0,dirSize=0;
- for(const [name,data] of entries){
-  const crc=data.reduce((c,b)=>(c>>>8)^crcTable[(c^b)&255],0xffffffff)^0xffffffff;
-  const filename=enc.encode(name),len=data.length;
-  const local=new Uint8Array(30+filename.length),head=new DataView(local.buffer);
-  head.setUint32(0,0x04034b50,true);head.setUint16(4,20,true);head.setUint16(6,2048,true);
-  head.setUint32(14,crc,true);head.setUint32(18,len,true);head.setUint32(22,len,true);head.setUint16(26,filename.length,true);local.set(filename,30);
-  const copy=new Uint8Array(46+filename.length),cd=new DataView(copy.buffer);
-  cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint16(8,2048,true);
-  cd.setUint32(16,crc,true);cd.setUint32(20,len,true);cd.setUint32(24,len,true);cd.setUint16(28,filename.length,true);cd.setUint32(42,offset,true);copy.set(filename,46);
-  blocks.push(local,data);directory.push(copy);offset+=local.length+len;dirSize+=copy.length;
- }
- const end=new Uint8Array(22),e=new DataView(end.buffer);
- e.setUint32(0,0x06054b50,true);e.setUint16(8,entries.length,true);e.setUint16(10,entries.length,true);
- e.setUint32(12,dirSize,true);e.setUint32(16,offset,true);
- return new Blob([...blocks,...directory,end],{type:'application/zip'});
-}
-let bulkBusy=false;
-async function bulkPieces(control){
- if(bulkBusy)return;
- bulkBusy=true;control.disabled=true;
- const entries=[],failures=[],encoder=new TextEncoder();
- const rows=['Motivo;Copia;Ancho (mm);Alto (mm);Origen de la medida'];
- const jobs=[...itemsById.values()].flatMap(row=>slots(row).map(slot=>[row,slot]));
- if(!jobs.length){bulkBusy=false;control.disabled=false;showToast('La galería está vacía.');return;}
- const safe=s=>'"'+s.replace(/"/g,'""')+'"';
- try{
-  for(const [i,[row,slot]] of jobs.entries()){
-   control.textContent='Exportando '+(i+1)+' / '+jobs.length;
-   const {w,h,measured}=actualSlot(row,slot);
-   const filename=row.id+'-'+pieceName(row,slot);
-   try{
-    entries.push(['PNG/'+filename,new Uint8Array(await (await piecePNG(row,slot)).arrayBuffer())]);
-    rows.push([safe(row.name),jOf(slot)+1,mm(w),mm(h),measured?'Medida individual':state.anchor?'Escala general ajustada':'Estimación fotográfica'].join(';'));
-   }catch{failures.push(row.name+' · '+(jOf(slot)+1));}
-  }
-  if(entries.length){
-   entries.push(['Inventario.csv',encoder.encode('﻿'+rows.join('\r\n'))]);
-   if(failures.length)entries.push(['Piezas no exportadas.txt',encoder.encode(failures.join('\n'))]);
-   fileDownload(zipStore(entries),'piezas-dtf-a-escala.zip');
-  }
-  showToast(failures.length?failures.length+' piezas superaron el tamaño de exportación o tuvieron errores.':'PNG de las piezas exportados');
- }finally{bulkBusy=false;control.disabled=false;control.textContent='ZIP de piezas PNG';}
-}
 function detail(id){
  const row=itemsById.get(id),box=el('div'),free=available(row),size=qty(row);
  const used=state.items.filter(p=>p.item===id), min=used.length?Math.max(...used.map(p=>jOf(p.slot)))+1:0;
- box.append(el('p',free.length+' disponibles · '+used.length+' en el vaso'));
+ box.append(el('p',free.length+' available · '+used.length+' on the tumbler'));
  const q=numeric(min,99,size,'1'), countForm=el('form');
- countForm.append(formLabel('Cantidad total en tu film',q),footer(submit('Actualizar cantidad')));
+ countForm.append(formLabel('Total copies available',q),footer(submit('Update quantity')));
  countForm.addEventListener('submit',e=>{
   e.preventDefault();remember();state.adjustments[id]=+q.value;render(true);detail(id);
  });
@@ -539,68 +456,42 @@ function detail(id){
  for(const s of slots(row).length?slots(row):[row.id+':0']){
   const {v,w,h,measured}=actualSlot(row,s);
   const item=el('div',undefined,'detail-item'),pic=el('img'),meta=el('div');
-  pic.src=v.src;pic.alt='';meta.append(el('strong',v.label||'Pieza '+(jOf(s)+1)),el('div',mm(w)+' × '+mm(h)+' mm'+(measured?' · medida':'')));
+  pic.src=v.src;pic.alt='';pic.draggable=false;meta.append(el('strong',v.label||'Sticker '+(jOf(s)+1)),el('div',mm(w)+' × '+mm(h)+' mm'+(measured?' · measured':'')));
   const action=el('div',undefined,'row');
-  const choose=button(free.includes(s)?'Ubicar':'En uso',()=>{closeDialog();previewCandidate(row,s);});
-  choose.disabled=!free.includes(s);action.append(choose,button('PNG',()=>calibratedPNG(row,s)));
+  const choose=button(free.includes(s)?'Place':'In use',()=>{closeDialog();previewCandidate(row,s);});
+  choose.disabled=!free.includes(s);action.append(choose);
   item.append(pic,meta,action);list.append(item);
  }
- box.append(list,footer(button('Cerrar',closeDialog)));
+ box.append(list,footer(button('Close',closeDialog)));
  openDialog(row.name,box);
-}
-function exports(){
- const box=el('div');
- box.append(el('p','El proyecto conserva posiciones, inventario y medidas. El PNG desplegado es una guía de ubicación. El ZIP de piezas usa las medidas actuales y guarda cada copia del inventario en su propio PNG.'));
- const row=el('div',undefined,'row');
- row.append(button('Guardar proyecto',()=>fileDownload(new Blob([JSON.stringify(state)],{type:'application/json'}),'proyecto-vaso-dtf.json'),'primary'),button('Abrir proyecto',()=>{closeDialog();$('import-json').click();}));
- box.append(row);
- const views=el('div',undefined,'row');views.style.marginTop='10px';
- views.append(button('PNG de la vista 3D',async()=>{
-  if(!model?.gl){showToast('La vista 3D requiere WebGL.');return;}
-  closeDialog();switchView('3d');draw();
-  const c=document.createElement('canvas');c.width=modelCanvas.width;c.height=modelCanvas.height;
-  const ctx=c.getContext('2d'),g=ctx.createRadialGradient(c.width*.47,c.height*.37,10,c.width*.48,c.height*.48,c.width*.75);
-  g.addColorStop(0,'#f8f0ff');g.addColorStop(1,'#ded0ec');ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(modelCanvas,0,0);
-  try{fileDownload(await canvasBlob(c),'vista-vaso-dtf.png')}catch{showToast('No pude exportar el PNG.')}
- }),button('PNG del desplegado',async()=>{
-  composeAtlas();
-  const c=document.createElement('canvas');c.width=texture.width;c.height=texture.height;
-  const ctx=c.getContext('2d'),w=c.width,h=c.height;
-  ctx.drawImage(texture,w/2,0,w/2,h,0,0,w/2,h);ctx.drawImage(texture,0,0,w/2,h,w/2,0,w/2,h);
-  try{fileDownload(await canvasBlob(c),'guia-desplegada-dtf.png')}catch{showToast('No pude exportar el PNG.')}
- }));
- const bulk=button('ZIP de piezas PNG',()=>bulkPieces(bulk));
- views.append(bulk);
- box.append(views,el('p',workshopNote,'fine-print'),footer(button('Cerrar',closeDialog)));
- openDialog('Archivos del diseño',box);
 }
 function productDetails(){
  const box=el('div');
- box.append(el('p','Vaso térmico con asa, tapa y bombilla. Podés componer el diseño con los motivos de la galería, elegir una selección del artista o agregar tu propia frase.'));
+ box.append(el('p','Insulated tumbler with a handle, lid, and straw. Start with an artist-designed arrangement or build your own design with stickers, lettering, and photo add-ons.'));
  const specs=el('dl',undefined,'product-specs');
  for(const [label,value] of [
-  ['Modelo de referencia','BrüMate Era 30 oz'],
-  ['Capacidad útil con tapa','29,7 oz líquidas (aprox. 878 ml)'],
-  ['Altura con bombilla','24,9 cm'],
-  ['Ancho máximo con asa','13,7 cm'],
-  ['Acabados en el editor','Taupe, verde, negro y claro'],
-  ['Personalización','Motivos y texto en el cuerpo del vaso']
+  ['Reference model','BrüMate Era 30 oz'],
+  ['Capacity with lid','29.7 fl oz (approx. 878 mL)'],
+  ['Height with straw','24.9 cm'],
+  ['Maximum width with handle','13.7 cm'],
+  ['Available finishes','Taupe, sage, black, and ivory'],
+  ['Personalization','Stickers, lettering, and photo add-ons on the tumbler body']
  ]){
   const row=el('div');row.append(el('dt',label),el('dd',value));specs.append(row);
  }
- const source=el('a','Ficha del modelo de referencia','source-link');
+ const source=el('a','Reference model specifications','source-link');
  source.href='https://www.brumate.com/products/era-30oz-biscotti';source.target='_blank';source.rel='noopener noreferrer';
  box.append(specs,source,el('p',workshopNote,'fine-print'));
- box.append(footer(button('Cerrar',closeDialog),button('Pedido personalizado',customOrder,'primary')));
- openDialog('Vaso personalizable',box);
+ box.append(footer(button('Close',closeDialog),button('Custom order',customOrder,'primary')));
+ openDialog('Personalized tumbler',box);
 }
 function customOrder(){
  const box=el('div');
- box.append(el('p','¿Querés un diseño hecho a medida? Escribinos por Instagram y contanos qué vaso tenés en mente. Podés enviarnos una captura de tu composición como referencia.'));
- const link=el('a','Abrir Instagram · @milyenzo_','order-link');
+ box.append(el('p','Want a made-to-order design? Tell us what you have in mind on Instagram. You can send a screenshot of your design as a reference.'));
+ const link=el('a','Open Instagram · @milyenzo_','order-link');
  link.href=instagram;link.target='_blank';link.rel='noopener noreferrer';
- box.append(footer(button('Cerrar',closeDialog),link));
- openDialog('Pedido personalizado',box);
+ box.append(footer(button('Close',closeDialog),link));
+ openDialog('Custom order',box);
 }
 function makeLettering(text,ink,size){
  const maxWidth=Math.min(92,Math.PI*state.cup.top*.33);
@@ -635,74 +526,35 @@ function makeLettering(text,ink,size){
 }
 function writeText(){
  const form=el('form'),input=el('textarea',undefined,'text-input');
- input.rows=2;input.maxLength=54;input.required=true;input.placeholder='Tu nombre o una frase corta';
- const color=dropdown([['#2b2030','Negro'],['#fff9ee','Marfil'],['#c8a8ed','Lila'],['#f4a8d0','Rosa']]);
+ input.rows=2;input.maxLength=54;input.required=true;input.placeholder='Your name or a short phrase';
+ const color=dropdown([['#2b2030','Black'],['#fff9ee','Ivory'],['#c8a8ed','Lilac'],['#f4a8d0','Pink']]);
  if(state.cup.color==='black'||state.cup.color==='taupe')color.value='#fff9ee';
- const size=dropdown([['13','Chico'],['18','Mediano'],['23','Grande']]);
+ const size=dropdown([['13','Small'],['18','Medium'],['23','Large']]);
  size.value='18';
- const options=el('div',undefined,'form-options');options.append(formLabel('Color',color),formLabel('Tamaño',size));
- const preview=el('div','Tu frase','text-preview');
+ const options=el('div',undefined,'form-options');options.append(formLabel('Color',color),formLabel('Size',size));
+ const preview=el('div','Your phrase','text-preview');
  let piece=null;
  function update(){
   const text=input.value.trim().split(/\n/).slice(0,3).join('\n');
   piece=text?makeLettering(text,color.value,+size.value):null;
-  preview.replaceChildren(piece?piece.canvas:document.createTextNode('Tu frase'));
+  preview.replaceChildren(piece?piece.canvas:document.createTextNode('Your phrase'));
  }
- form.append(formLabel('Tu texto',input),options,preview);
- const order=button('Pedido personalizado',customOrder);
- form.append(footer(order,button('Cancelar',closeDialog),submit('Colocar texto')));
+ form.append(formLabel('Your text',input),options,preview);
+ const order=button('Custom order',customOrder);
+ form.append(footer(order,button('Cancel',closeDialog),submit('Place text')));
  for(const control of [input,size,color])control.addEventListener('input',update);
  form.addEventListener('submit',event=>{
   event.preventDefault();if(!piece)return;
-  if(piece.h>state.cup.height){showToast('Elegí una frase más corta o un tamaño menor.');return;}
+  if(piece.h>state.cup.height){showToast('Choose a shorter phrase or a smaller size.');return;}
   const id='custom-'+uid(),name=input.value.trim().replace(/\s+/g,' ');
   const lettering={id,w:+piece.w.toFixed(1),h:+piece.h.toFixed(1),src:piece.canvas.toDataURL('image/png'),label:'',measured:true};
   remember();state.custom.push({id,name,category:'Frases',variants:[lettering]});
   closeDialog();render(true,true);previewCandidate(itemsById.get(id),id+':0');
  });
- openDialog('Escribir en el vaso',form);
+ openDialog('Add lettering',form);
  document.fonts.load('400 24px '+handwriting).then(update);
  input.focus();
 }
-function importArt(){
- const ff=$('png-file');ff.value='';ff.click();
-}
-$('png-file').addEventListener('change',async e=>{
- const file=e.target.files?.[0];if(!file)return;
- if(file.type!=='image/png'||file.size>6e6){showToast('Elegí un PNG de hasta 6 MB.');return;}
- const tmp=URL.createObjectURL(file),img=new Image();img.src=tmp;
- try{await img.decode()}catch{URL.revokeObjectURL(tmp);showToast('No pude abrir ese PNG.');return;}
- const scale=Math.min(1,1600/Math.max(img.width,img.height));
- const c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
- const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(tmp);
- const data=ctx.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=-1,y1=-1;
- for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(data[(y*c.width+x)*4+3]>18){x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1);}
- if(x1<0){showToast('El PNG está vacío.');return;}
- const t=document.createElement('canvas');t.width=x1-x0+1;t.height=y1-y0+1;t.getContext('2d').drawImage(c,x0,y0,t.width,t.height,0,0,t.width,t.height);
- const src=t.toDataURL('image/png'),form=el('form'),name=el('input');
- name.required=true;name.maxLength=100;name.value=file.name.replace(/\.png$/i,'');
- const w=numeric(1,250,35),h=numeric(1,350,clamp(+(35*t.height/t.width).toFixed(1),1,350)),q=numeric(1,99,1,'1');
- w.addEventListener('input',()=>{if(w.value)h.value=clamp(+(w.value*t.height/t.width).toFixed(1),1,350)});
- const category=dropdown(['Íconos','Frases','Formas'].map(x=>[x,x])),dims=el('div',undefined,'units');
- dims.append(formLabel('Ancho (mm)',w),formLabel('Alto (mm)',h),formLabel('Cantidad',q));
- form.append(formLabel('Nombre de la pieza',name),formLabel('Categoría',category),dims,footer(button('Cancelar',closeDialog),submit('Agregar a la galería')));
- form.addEventListener('submit',event=>{
-  event.preventDefault();if(!name.value.trim())return;
-  remember();const id='custom-'+uid();
-  state.custom.push({id,name:name.value.trim(),category:category.value,variants:[{id,w:+w.value,h:+h.value,src,label:'',measured:true}]});
-  state.adjustments[id]=+q.value;closeDialog();render(true,true);showToast('Pieza agregada');
- });
- openDialog('Agregar una pieza PNG',form);
-});
-$('import-json').addEventListener('change',async e=>{
- const f=e.target.files?.[0];e.target.value='';if(!f)return;
- try{
-  if(f.size>25e6)throw Error('El archivo de proyecto es demasiado grande.');
-  const next=parseProject(JSON.parse(await f.text()));
-  remember();state=next;selected=null;pending=null;masks.clear();rotated.clear();render(true,true);if(view==='artist')showArtist();
-  showToast('Proyecto abierto');
- }catch(err){showToast(err instanceof SyntaxError?'El archivo no es un proyecto válido.':err.message);}
-});
 const formerExample=[
  [14,.936,.135,-23],[3,.028,.183,0],[19,.136,.11,4],[63,.133,.313,-12],
  [9,.012,.442,13],[62,.959,.409,-5],[51,.086,.448,0],[54,.014,.456,-4],[18,.219,.438,7],
@@ -732,28 +584,28 @@ function removeUneditedExample(){
 }
 const styles=[
  {
-  title:'Pinceladas pastel',
+  title:'Pastel Brushstrokes',
   hero:{dark:[2,7,78],light:[3,76,85]},
   echo:{dark:[78,2,53,7],light:[4,85,11,8]},
   sweep:[14,26,50,20,87],shapes:[9,21,44,10,24,25,22],small:[19,84,36,39,47,51,91,92,29,18],
   icons:{dark:[63,82,79,62,65],light:[64,6,61,60,58]},
  },
  {
-  title:'Cielos y estrellas',
+  title:'Skies and Stars',
   hero:{dark:[1,7,68],light:[80,11,85]},
   echo:{dark:[7,78,55,66],light:[4,8,81,13]},
   sweep:[20,50,35,87,34],shapes:[44,28,21,22,23,46],small:[84,19,40,91,29,32,47,49,92],
   icons:{dark:[62,82,65,63,79],light:[61,6,64,60,58]},
  },
  {
-  title:'Corazones y lazos',
+  title:'Hearts and Bows',
   hero:{dark:[55,56,68,78],light:[54,57,67,69]},
   echo:{dark:[68,2,75,78],light:[67,13,76,85]},
   sweep:[26,30,14,88,50],shapes:[10,24,25,44,46,9,22],small:[18,36,38,39,49,51,43,92,47,5,15],
   icons:{dark:[79,62,59,73,63],light:[6,58,61,74,64]},
  },
  {
-  title:'Energía y color',
+  title:'Energy and Color',
   hero:{dark:[1,77,75],light:[81,52,83,80]},
   echo:{dark:[70,75,77,1],light:[83,52,81,85]},
   sweep:[35,87,20,50,86,14],shapes:[22,23,21,44,45,28],small:[31,42,43,84,19,40,32,37,92],
@@ -775,8 +627,8 @@ function suggestLayout(color,styleIndex,random=Math.random){
  const result=[],cup={...state.cup,color};
  const style=styles[styleIndex], contrast=color==='white'||color==='sage'?'light':'dark';
  const used=new Set(),occupied=[
-  {u:1.35/TAU,v:.156,hu:.023,hv:.045},
-  {u:1.35/TAU,v:.680,hu:.023,hv:.045}
+  {u:WRAP_SEAM,v:.156,hu:.023,hv:.045},
+  {u:WRAP_SEAM,v:.680,hu:.023,hv:.045}
  ];
  const turn=random()<.5?-1:1;
  function place(ids,u,v,spreadU,spreadV,tilt=10){
@@ -809,14 +661,14 @@ function suggestLayout(color,styleIndex,random=Math.random){
  return result;
 }
 function applySuggestion(color,index,items){
- if(!items.length){showToast('No hay piezas disponibles para mezclar.');return;}
+ if(!items.length){showToast('No stickers available to shuffle.');return;}
  remember();
  state.cup.color=color;
  state.items=clone(items);
  selected=null;pending=null;state.yaw=0;
  if(view==='artist')switchView('3d');
  render(true);
- showToast(styles[index].title+' · '+items.length+' piezas');
+ showToast(styles[index].title+' · '+items.length+' stickers');
 }
 function shuffleLayout(){
  const styleIndex=randomized(styles.map((_,i)=>i).filter(i=>i!==recentStyle))[0];
@@ -914,12 +766,12 @@ function bindArtistOrbit(color,canvas){
 }
 function artistArrows(color){
  const item=el('div',undefined,'preview-orbit');
- for(const [dir,id,label] of [[-1,'left','izquierda'],[1,'right','derecha']]){
+ for(const [dir,id,label] of [[-1,'left','left'],[1,'right','right']]){
   const b=button('',()=>{
    const cam=artistPicks.get(color)?.camera;if(cam)artistTurn(color,cam.yaw+dir*30);
   });
   b.append($(id).querySelector('svg').cloneNode(true));
-  b.setAttribute('aria-label','Girar vaso '+finish[color].name.toLowerCase()+' a la '+label);item.append(b);
+  b.setAttribute('aria-label','Rotate '+finish[color].name.toLowerCase()+' tumbler '+label);item.append(b);
  }
  return item;
 }
@@ -932,7 +784,7 @@ function mixArtist(color,first=false){
  const card=artistCards.get(color);
  card.style.textContent=styles[pick.styleIndex].title;
  card.apply.disabled=!pick.items.length;
- card.canvas.setAttribute('aria-label',finish[color].name+' con '+styles[pick.styleIndex].title+' · Girá hacia los lados arrastrando o con las flechas');
+ card.canvas.setAttribute('aria-label',finish[color].name+' with '+styles[pick.styleIndex].title+' · Drag sideways or use the arrows to rotate');
  previewArtist(color,pick);
 }
 function showArtist(){
@@ -942,12 +794,12 @@ function showArtist(){
    const preview=el('div',undefined,'artist-preview');
    const cv=el('canvas');cv.width=360;cv.height=470;cv.setAttribute('role','img');cv.tabIndex=0;bindArtistOrbit(color,cv);preview.append(cv,artistArrows(color));
    const meta=el('div',undefined,'artist-meta'),style=el('p'), actions=el('div',undefined,'artist-actions');
-   const apply=button('Usar selección',()=>{
+   const apply=button('Use design',()=>{
     const pick=artistPicks.get(color);if(pick)applySuggestion(color,pick.styleIndex,pick.items);
    },'primary');
-   apply.setAttribute('aria-label','Usar selección para vaso '+finishInfo.name.toLowerCase());
+   apply.setAttribute('aria-label','Use this design for the '+finishInfo.name.toLowerCase()+' tumbler');
    const mix=button('',()=>mixArtist(color),'artist-mix');
-   mix.append($('shuffle').querySelector('svg').cloneNode(true));mix.title='Mezclar otra vez';mix.setAttribute('aria-label','Mezclar para vaso '+finishInfo.name.toLowerCase());
+   mix.append($('shuffle').querySelector('svg').cloneNode(true));mix.title='Shuffle again';mix.setAttribute('aria-label','Shuffle designs for the '+finishInfo.name.toLowerCase()+' tumbler');
    actions.append(apply,mix);meta.append(el('h2',finishInfo.name),style,actions);card.append(preview,meta);
    artistCards.set(color,{canvas:cv,style,apply});$('artist-grid').append(card);
   }
@@ -960,7 +812,7 @@ function showArtist(){
 function clearLayout(){
  if(state.items.length)remember();
  state.items=[];selected=null;pending=null;state.yaw=0;
- render(true);switchView('3d');showToast('Vaso vacío');
+ render(true);switchView('3d');showToast('Blank tumbler');
 }
 $('undo').onclick=()=>{
  if(!history.length)return;
@@ -968,7 +820,7 @@ $('undo').onclick=()=>{
  $('undo').disabled=!history.length;render(true,true);if(view==='artist')showArtist();
 };
 $('new').onclick=clearLayout;
-$('shuffle').onclick=shuffleLayout;$('import-art').onclick=importArt;
+$('shuffle').onclick=shuffleLayout;$('gallery-request').onclick=openGalleryRequest;
 $('cart-toggle').onclick=openCart;
 $('add-to-cart').onclick=addToCart;
 $('search').addEventListener('input',gallery);
@@ -994,6 +846,7 @@ $('color-toggle').onclick=()=>{
 $('color-close').onclick=()=>{colorOpen=false;controls();$('color-toggle').focus()};
 $('product').onclick=productDetails;
 $('add-text').onclick=writeText;
+$('photo-toggle').onclick=openPhotoPersonalization;
 $('custom-order').onclick=customOrder;
 $('gallery-toggle').onclick=()=>setGallery(!galleryOpen,true);
 $('gallery-close').onclick=()=>setGallery(false,true);

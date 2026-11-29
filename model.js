@@ -2,12 +2,13 @@ const TAU=Math.PI*2;
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 const mod=(x,n)=>((x%n)+n)%n;
 const rad=d=>d*Math.PI/180;
+const HANDLE_ANGLE=1.35, WRAP_SEAM=HANDLE_ANGLE/TAU;
 const VIEW_COS=Math.cos(rad(10)),VIEW_SIN=Math.sin(rad(10));
 const finish={
  taupe:{css:'#ad9688',rgb:[.65,.53,.47],name:'Taupe'},
- sage:{css:'#739986',rgb:[.39,.58,.49],name:'Verde'},
- black:{css:'#28262e',rgb:[.19,.18,.22],name:'Negro'},
- white:{css:'#f1e9d9',rgb:[.87,.82,.72],name:'Claro'}
+ sage:{css:'#739986',rgb:[.39,.58,.49],name:'Sage'},
+ black:{css:'#28262e',rgb:[.19,.18,.22],name:'Black'},
+ white:{css:'#f1e9d9',rgb:[.87,.82,.72],name:'Ivory'}
 };
 function cupRadius(c,v){
  const linear=(c.top+(c.bottom-c.top)*v)/2;
@@ -104,7 +105,7 @@ class Tumbler {
   tube([[h+7.1,0,0],[h+7.1,r*.73,0],[h+6.72,r*.80,0]],1.06);
   tube([[.05,b,0],[-1,b-.9,0],[-1.5,b-2.8,0],[-1.5,0,0]],.91);
   tube([[h+31,0,0],[h+31,4.1,0],[h+30.35,4.55,0],[h+6.9,4.55,0]],.98,false,'block',36);
-  const phi=1.35;
+  const phi=HANDLE_ANGLE;
   const knots=[
    [r-1,h*.844],[r+6,h*.844],[r+19,h*.838],[r+26,h*.815],[r+30,h*.775],
    [r+30,h*.704],[r+29,h*.615],[r+27,h*.535],[r+25,h*.463],

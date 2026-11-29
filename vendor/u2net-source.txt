@@ -1,0 +1,4 @@
+U²-Net lightweight foreground model (u2netp)
+Original project: https://github.com/xuebinqin/U-2-Net
+ONNX weights: https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+MD5 published by rembg: 8e83ca70e441ab06c318d82300c84806

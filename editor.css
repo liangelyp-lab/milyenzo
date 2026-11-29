@@ -183,3 +183,41 @@ dialog .fine-print{font-size:12px;line-height:1.45;margin:12px 0 2px}
  .inspector{bottom:97px;left:8px;max-width:calc(100% - 16px)}
 }
 @media(max-width:340px){.brand h1{font-size:23px}.mast .icon-button{width:27px}.tray-tool{font-size:10px}.view-switch button svg{display:none}}
+
+.photo-types{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.photo-types button{padding:6px 4px;min-height:42px;font-size:13px;line-height:1.15}
+.photo-types button[aria-pressed=true]{background:#ede0f9;color:#533272;border-color:#ceb5e7}
+dialog .photo-fee{display:inline-block;margin:10px 0 0;padding:4px 8px;border-radius:6px;background:#f0e5f7;color:#593b76;font-size:12px;font-weight:650}
+dialog .photo-guide{margin:8px 0 11px}
+.photo-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,.82fr);gap:12px;align-items:start}
+.photo-preview{min-height:172px;display:grid;place-items:center;border:1px solid #e6d8ee;border-radius:10px;background:#e9dcf3;padding:12px;color:#684e7b;font-size:12px}
+.photo-preview canvas{max-width:100%;max-height:188px;width:auto;height:auto;filter:drop-shadow(0 3px 5px #36254730)}
+.photo-file{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 7px;margin:6px 0;font-size:13px}
+.photo-file button{justify-self:start;font-size:11px;padding:4px 6px;min-height:31px}
+.photo-file small{grid-column:1/-1}
+.photo-file small:empty{display:none}
+.photo-inputs small{display:block;margin-top:2px;overflow-wrap:anywhere;color:var(--mute);font-weight:450}
+dialog .photo-status{font-size:12px;color:#744991;margin:3px 0}
+dialog p.cart-addons{color:#634080;font-weight:600}
+@media(max-width:370px){
+ .photo-layout{grid-template-columns:1fr}
+ .photo-preview{min-height:120px}
+ .photo-preview canvas{max-height:135px}
+}
+
+.gallery-request{align-items:center;gap:7px;flex-wrap:wrap}
+.gallery-request span{font-size:12px;color:var(--mute)}
+.gallery-request button{color:#5b3d7c;font-weight:680}
+.gallery-request-form textarea,.gallery-request-form input{width:100%;margin-top:5px}
+.gallery-request-form textarea{resize:vertical;min-height:90px}
+.gallery-request-status{margin:8px 0}
+.gallery-request-status:empty{display:none}
+.photo-preview.transparent-photo{
+ background:repeating-conic-gradient(#f5eff9 0% 25%,#e9ddf2 0% 50%) 0 / 18px 18px;
+}
+.photo-types.two-options{grid-template-columns:repeat(2,1fr)}
+.photo-selection{padding-left:18px;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.photo-selection:empty{display:none}
+.photo-preview .photo-repositionable{cursor:grab;touch-action:none}
+.photo-preview .photo-dragging{cursor:grabbing}
+.polaroid-crop-controls input[type=range]{accent-color:#8663a7}

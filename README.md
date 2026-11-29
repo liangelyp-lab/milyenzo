@@ -1,23 +1,21 @@
 # milyenzo_ lab
 
-Editor de vasos personalizados con vistas 3D y desplegada, galería de motivos
-y un carrito que prepara una ficha y un mensaje para Instagram.
+Run `node build.mjs` to generate `dist/index.html`. Vercel uses the same build command and serves the request handler at `POST /api/gallery-request`.
 
-## Vercel
+Set these environment variables in the relevant Vercel environment:
 
-Importá este repositorio desde **Add New → Project** con el preset **Other**.
-El archivo `vercel.json` indica cómo generar y servir el editor. La compilación
-usa Node.js sin paquetes externos ni variables de entorno.
+- `RESEND_API_KEY` for the email service.
+- `GALLERY_REQUEST_FROM` for an address authorized to send from that Resend account.
+- `GALLERY_REQUEST_TO` to override the default recipient, `creators@liadesign.site`.
 
-## Desarrollo local
+The request form sends the visitor's email as Reply-To and waits for provider acceptance before displaying its confirmation. To test end-to-end delivery, use a Vercel preview with a verified sender. Opening the HTML directly previews the form without email delivery.
 
-Ejecutá `node build.mjs` y abrí `dist/index.html` en un navegador con WebGL.
-Editá `index.template` para la estructura, `editor.css` para los estilos y
-`app.js`, `model.js` y `cart.js` para el comportamiento. La galería está en
-`data.js` y la tipografía en `Mylienzo-Manuscrita.ttf`.
+Photo processing uses the bundled ONNX Runtime Web and U²-Net weights. The browser processes photos on the device. Third-party notices are included in the generated HTML.
 
-El carrito y los diseños se guardan en el navegador. La versión publicada
-tiene su propio almacenamiento, separado del archivo local. Para llevar un
-diseño de una versión a otra, exportá e importá el proyecto desde **Archivos
-del diseño**. El taller recibe el pedido cuando el cliente envía el mensaje
-y la ficha por Instagram.
+## Orders with original photos
+
+Connect a private Vercel Blob store to the same Vercel environment. Use the integration’s OIDC configuration with `BLOB_STORE_ID`, or supply a scoped `BLOB_READ_WRITE_TOKEN`.
+
+The order endpoint stages original bytes and design previews in temporary private chunks and attaches them to one email. After the provider accepts the email, it attempts to delete the chunks. Unsent chunks have a one-day TTL. The checkout limits attachments to 24 MiB total to allow for email encoding. Photo stickers created in older drafts must be recreated if their original files were never stored.
+
+The public Lab has no image download actions. Browser screenshots and inspection cannot be prevented for an image displayed to a visitor.

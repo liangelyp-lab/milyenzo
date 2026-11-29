@@ -1,20 +1,26 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import {mkdir,readFile,readdir,writeFile} from 'node:fs/promises';
 
-const source = (filename) => new URL(filename, import.meta.url);
-const [template, stylesheet, font, data, model, cart, app] = await Promise.all([
-  readFile(source('index.template'), 'utf8'),
-  readFile(source('editor.css'), 'utf8'),
-  readFile(source('Mylienzo-Manuscrita.ttf')),
-  readFile(source('data.js'), 'utf8'),
-  readFile(source('model.js'), 'utf8'),
-  readFile(source('cart.js'), 'utf8'),
-  readFile(source('app.js'), 'utf8'),
-]);
+const file=name=>new URL(name,import.meta.url);
+const text=name=>readFile(file(name),'utf8');
+const base64=async name=>(await readFile(file(name))).toString('base64');
+const sources={
+ DATA:'data.js',MODEL:'model.js',ILLUSTRATION:'illustration.js',PHOTO:'photo.js',PHOTO_ORDER:'photo-order.js',
+ CART:'cart.js',GALLERY_REQUEST:'gallery-request.js',APP:'app.js'
+};
+const sections=Object.fromEntries(await Promise.all(Object.entries(sources).map(async ([key,name])=>[key,await text(name)])));
+sections.STYLE=(await text('editor.css')).replace('/*__FONT__*/',await base64('Mylienzo-Manuscrita.ttf'));
+sections.ORT_MODULE=(await text('vendor/ort.wasm.min.js')).split('//# sourceMappingURL=')[0];
+sections.ORT_WASM=await base64('vendor/ort-wasm-simd.wasm');
+sections.FOREGROUND_MODEL=await base64('vendor/u2netp.onnx');
+const licenses=(await readdir(file('vendor/'))).filter(name=>name.endsWith('.txt')).sort();
+const notice=(await Promise.all(licenses.map(name=>text('vendor/'+name)))).join('\n\n').replaceAll('-->','-- >');
 
-const css = stylesheet.replace('/*__FONT__*/', font.toString('base64'));
-const sections = { STYLE: css, DATA: data, MODEL: model, CART: cart, APP: app };
-const html = template.replace(/\/\*__(STYLE|DATA|MODEL|CART|APP)__\*\//g, (_, name) => sections[name]);
-
-const dist = source('dist/');
-await mkdir(dist, { recursive: true });
-await writeFile(new URL('index.html', dist), html);
+const template=await text('index.template');
+const html=template
+ .replace('<!-- THIRD_PARTY_LICENSES -->',()=>'<!--\n'+notice+'\n-->')
+ .replace(/\/\*__([A-Z_]+)__\*\//g,(_,key)=>{
+  if(!Object.hasOwn(sections,key))throw Error('Unexpected template section '+key);
+  return sections[key];
+ });
+await mkdir(file('dist/'),{recursive:true});
+await writeFile(file('dist/index.html'),html);
