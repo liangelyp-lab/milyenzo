@@ -181,11 +181,22 @@ function inspector(){
  actions.append(button('−15°',()=>rotatePiece(-15)),button('+15°',()=>rotatePiece(15)),button('Bring to front',()=>{
   remember();state.items=state.items.filter(v=>v.id!==p.id).concat(p);render();
  }),button('Remove',removePiece));
+ if(itemsById.get(p.item)?.addon)actions.prepend(button('Smaller',()=>resizePhoto(1/1.15)),button('Larger',()=>resizePhoto(1.15)));
  node.append(line,actions);
 }
 function rotatePiece(diff){
  const p=current();if(!p)return;
  remember();p.rot=mod(p.rot+diff+180,360)-180;fitPiece(p);render();
+}
+function resizePhoto(factor){
+ const p=current();if(!p||!itemsById.get(p.item)?.addon)return;
+ const a=actual(p),base=variantFor(itemsById.get(p.item),p.slot);
+ const max=Math.min(state.cup.height*.9/a.h,Math.PI*state.cup.top*.9/a.w,2/Math.min(a.w/base.w,a.h/base.h)*1);
+ const min=.5/Math.max(a.w/base.w,a.h/base.h);
+ const k=Math.min(Math.max(factor,min),Math.max(max,1));
+ if(Math.abs(k-1)<.001){showToast(factor>1?'That is the largest size that fits the tumbler.':'That is the smallest size.');return;}
+ remember();state.dimensions[p.slot]={w:+(a.w*k).toFixed(1),h:+(a.h*k).toFixed(1)};
+ fitPiece(p);render();
 }
 function removePiece(){
  if(!current())return;
