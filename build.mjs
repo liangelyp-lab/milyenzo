@@ -1,4 +1,4 @@
-import {mkdir,readFile,readdir,writeFile} from 'node:fs/promises';
+import {cp,mkdir,readFile,readdir,writeFile} from 'node:fs/promises';
 
 const file=name=>new URL(name,import.meta.url);
 const text=name=>readFile(file(name),'utf8');
@@ -23,4 +23,8 @@ const html=template
   return sections[key];
  });
 await mkdir(file('dist/'),{recursive:true});
-await writeFile(file('dist/index.html'),html);
+await Promise.all([
+ writeFile(file('dist/index.html'),html),
+ cp(file('icons/'),file('dist/icons/'),{recursive:true}),
+ cp(file('manifest.webmanifest'),file('dist/manifest.webmanifest')),
+]);

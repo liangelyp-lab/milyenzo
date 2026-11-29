@@ -4,6 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Design your tumbler with stickers from your gallery.">
 <title>milyenzo_ lab</title>
+<meta name="theme-color" content="#8759B4">
+<link rel="icon" type="image/svg+xml" href="/icons/milyenzo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/milyenzo-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <style>/*__STYLE__*/</style>
 </head>
 <body>

@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "milyenzo_ lab",
+  "short_name": "milyenzo_",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "en",
+  "theme_color": "#8759B4",
+  "background_color": "#FCFAFD",
+  "icons": [
+    {
+      "src": "icons/milyenzo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/milyenzo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
