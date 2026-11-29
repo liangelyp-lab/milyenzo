@@ -25,6 +25,9 @@ function updateCartHeader(){
  const units=cartUnits(),counter=$('cart-count'),toggle=$('cart-toggle');
  counter.hidden=!units;counter.textContent=units>99?'99+':String(units);
  toggle.setAttribute('aria-label',units?'Open cart, '+unitsLabel(units):'Open cart');
+ const bag=$('bag-tab'),bagCount=$('bag-count');
+ bag.setAttribute('aria-label',toggle.getAttribute('aria-label'));
+ bagCount.hidden=!units;bagCount.textContent=counter.textContent;
  const add=$('add-to-cart');
  add.disabled=cartBusy||view==='artist';
  add.title=view==='artist'?'Choose a design from Artist’s picks to add a tumbler':'Add to cart';

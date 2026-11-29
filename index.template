@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Design your tumbler with stickers from your gallery.">
 <title>milyenzo_ lab</title>
 <style>/*__STYLE__*/</style>
@@ -17,7 +17,16 @@
  <div class="viewbox" id="viewbox">
   <canvas id="model" aria-label="3D tumbler. Rotate horizontally with two fingers or the arrow keys." tabindex="0"></canvas>
   <canvas id="flat" aria-label="Interactive flat tumbler wrap" tabindex="0" hidden></canvas>
-  <section class="artist" id="artist" aria-label="Artist's picks" hidden><div class="artist-grid" id="artist-grid"></div></section>
+  <section class="artist" id="artist" aria-label="Artist's picks" hidden>
+   <div class="artist-content">
+    <div class="artist-heading"><h2>Artist’s picks</h2></div>
+    <div class="artist-grid" id="artist-grid"></div>
+   </div>
+   <div class="artist-action-bar" id="artist-action-bar" hidden>
+    <button id="artist-shuffle" type="button" class="artist-shuffle"><span>Shuffle</span></button>
+    <button id="artist-open" type="button" class="primary">Open in Studio</button>
+   </div>
+  </section>
   <div class="canvas-toolbar">
    <div class="view-switch" role="group" aria-label="View"><button type="button" data-view="3d" class="active"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>3D tumbler</span></button><button type="button" data-view="flat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v13H4zM9 5.5v13m6-13v13"/></svg><span>Flat wrap</span></button></div>
    <button id="product" type="button" class="product-button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v5m0-8h.01"/></svg><span>Product</span></button>
@@ -28,13 +37,17 @@
   </div>
   <div class="inspector" id="inspector" aria-label="Selected sticker" hidden></div>
  </div>
- <div class="tray" role="group" aria-label="Editor tools">
-  <button id="artist-toggle" class="tray-tool" type="button" data-view="artist"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 14 9l6.2 2-6.2 1.9-2 6.3-1.9-6.3L4 11l6.1-2L12 2.8Zm7 13.2v4m-2-2h4"/></svg><span>Artist's picks</span></button>
+ <div class="tray" aria-label="Lab navigation">
+  <button id="artist-toggle" class="tray-tool" type="button" data-view="artist"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 14 9l6.2 2-6.2 1.9-2 6.3-1.9-6.3L4 11l6.1-2L12 2.8Zm7 13.2v4m-2-2h4"/></svg><span class="desktop-nav-label">Artist's picks</span><span class="mobile-nav-label">Picks</span></button>
   <button id="gallery-toggle" class="tray-tool" type="button" aria-controls="gallery-panel" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/></svg><span>Gallery</span></button>
+  <button id="studio-tab" class="tray-tool mobile-nav-label" type="button" aria-label="Open studio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15.5 15.4 4.1a1.5 1.5 0 0 1 2.1 0l2.4 2.4a1.5 1.5 0 0 1 0 2.1L8.5 20H4v-4.5Zm9.8-9.8 4.5 4.5M12.5 20H20"/></svg><span>Studio</span></button>
+  <button id="bag-tab" class="tray-tool mobile-nav-label" type="button" aria-label="Open cart" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8.5h13l1.2 11H4.3l1.2-11ZM9 10V6.8a3 3 0 0 1 6 0V10"/></svg><span>Cart</span><span class="mobile-cart-count" id="bag-count" aria-hidden="true" hidden></span></button>
+  <div class="studio-tools" role="group" aria-label="Studio tools">
   <button id="add-text" class="tray-tool" type="button" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M12 5v14m-4 0h8M4 5v3m16-3v3"/></svg><span>Text</span></button>
   <button id="photo-toggle" class="tray-tool" type="button" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.4"/><circle cx="8.5" cy="9" r="1.4"/><path d="m4 16 4-3 3 2 4-5 5 5"/></svg><span>Photos</span></button>
   <button id="color-toggle" class="tray-tool" type="button" aria-controls="color-panel" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.5c1 0 1.3-.9.8-1.5-.4-.5-.6-.8-.6-1.4 0-1.2.9-2.1 2.1-2.1h2.4A2.8 2.8 0 0 0 21 13 9 9 0 0 0 12 3ZM7.5 11h.01m2-3.7h.01m4.3-.5h.01m3.5 2.5h.01"/></svg><span>Color</span><i id="current-swatch" aria-hidden="true"></i></button>
   <button id="shuffle" class="tray-tool" type="button" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h3c4.4 0 7.6 12 12 12h3m-4-4 4 4-4 4M3 18h3c1.5 0 2.8-1.4 4-3.4m4-5.2C15.3 7.3 16.5 6 18 6h3m-4-4 4 4-4 4"/></svg><span>Shuffle</span></button>
+  </div>
  </div>
  <section id="color-panel" class="color-panel" aria-label="Tumbler finish" hidden>
   <div class="panel-title"><strong>Tumbler color</strong><button id="color-close" aria-label="Close colors" type="button">×</button></div>
@@ -47,11 +60,12 @@
  </section>
 </section>
 <aside class="library" id="gallery-panel" aria-label="Sticker gallery" hidden>
- <div class="lib-head"><div class="lib-title"><h2>Gallery</h2><button id="gallery-close" class="gallery-close" type="button" title="Close gallery" aria-label="Close gallery">×</button></div><p id="stock-summary"></p><input type="search" id="search" class="lib-input" placeholder="Search stickers" aria-label="Search stickers"><div id="filter" class="filter" role="group" aria-label="Filter by category"><button data-cat="Todas" class="active">All</button><button data-cat="Frases">Phrases</button><button data-cat="Formas">Shapes</button><button data-cat="Íconos">Icons</button></div></div>
+ <div class="lib-head"><div class="lib-title"><h2 id="gallery-heading" tabindex="-1">Gallery</h2><button id="gallery-close" class="gallery-close" type="button" title="Close gallery" aria-label="Close gallery">×</button></div><p id="stock-summary"></p><input type="search" id="search" class="lib-input" placeholder="Search stickers" aria-label="Search stickers"><div id="filter" class="filter" role="group" aria-label="Filter by category"><button data-cat="Todas" class="active">All</button><button data-cat="Frases">Phrases</button><button data-cat="Formas">Shapes</button><button data-cat="Íconos">Icons</button></div></div>
  <div class="lib-body"><div class="cards" id="cards"></div><p id="empty" class="empty" hidden>No matching stickers.</p></div>
  <div class="lib-foot gallery-request"><span>Can’t find what you’re looking for?</span><button id="gallery-request" type="button" aria-haspopup="dialog">Leave a request</button></div>
 </aside>
 </main>
+<template id="artist-heart-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 8.6c0 4.1-5.4 7.8-8.9 10.4-3.5-2.6-8.9-6.3-8.9-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.9 1.6Z"/></svg></template>
 <dialog id="dialog"></dialog><div id="toast" class="toast" role="status" hidden></div>
 <script id="ort-module" type="text/plain">/*__ORT_MODULE__*/</script>
 <script id="ort-wasm" type="application/octet-stream">/*__ORT_WASM__*/</script>
