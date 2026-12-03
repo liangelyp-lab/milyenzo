@@ -438,11 +438,12 @@ function gallery(){
 function sizeSummary(row){
  const seen=new Set(),parts=[];
  for(const slot of slots(row).length?slots(row):[row.id+':0']){
-  const {v,w,h}=actualSlot(row,slot),size=mm(w)+' × '+mm(h);
+  // Widths in inches, as on Mily's size sheet.
+  const {v,w}=actualSlot(row,slot),size=Number((w/25.4).toFixed(1)).toLocaleString('en-US')+'″';
   if(seen.has(size))continue;seen.add(size);
   parts.push((['Small','Medium','Large'].includes(v.label)?v.label[0]+' ':'')+size);
  }
- return parts.join(' · ')+' mm';
+ return parts.join(' · ')+' wide';
 }
 const imgs=new Map(), rotated=new Map(), masks=new Map();
 function getImage(src){
