@@ -334,43 +334,37 @@ function toggleChosen(row){
 function scatterStickers(picks){
  const keep=state.items.filter(p=>!isPackSticker(itemsById.get(p.item)));
  state.items=keep;
+ // Stickers are spread evenly around the whole wrap, apart from the handle. They may land on a
+ // palette stroke or beside it, but never on each other, on text or on photos.
  const occupied=[{u:WRAP_SEAM,v:.5,hu:.07,hv:.5},...keep.filter(p=>!p.base).map(p=>footprint(p))];
- const front=mod(WRAP_SEAM+.5,1);
- const anchors=randomized(keep.filter(p=>p.base&&(()=>{const a=actual(p);return a.w*a.h>=1400;})()).map(p=>({u:p.u,v:p.v,used:false})));
- // Larger stickers go first so the small ones fill the gaps.
- const area=([id])=>{const v=itemsById.get(id)?.variants[0];return v?v.w*v.h:0;};
- for(const [i,[id,wanted]] of randomized(picks).sort((a,b)=>area(b)-area(a)).entries()){
+ const order=randomized(picks).sort((a,b)=>area(b)-area(a));
+ const start=Math.random(),span=1-.16,count=order.length;
+ // One evenly spaced column per sticker, handed out in random order so big ones are not bunched.
+ const columns=randomized(order.map((_,k)=>mod(WRAP_SEAM+.08+span*(k+.5)/count,1)));
+ const rows=randomized(order.map((_,k)=>.2+.6*((k*0.618+start)%1)));
+ for(const [i,[id,wanted]] of order.entries()){
   // A sticker being shuffled keeps its own copy, even if the cart now holds the rest of the stock.
   const row=itemsById.get(id),slot=wanted&&!state.items.some(p=>p.slot===wanted)?wanted:available(row)[0];if(!slot)continue;
-  // Near the front first, then anywhere around the tumbler except the handle; if nothing is
+  // Near its own column first, then anywhere around the tumbler except the handle; if nothing is
   // free, the spot that overlaps least.
   let best=null,fewest=Infinity;
-  // Phrases first try to sit on a large stroke or blot of the palette, as on Mily's tumblers.
-  if(row.category==='Frases'){
-   for(const anchor of anchors){
-    if(anchor.used)continue;
-    const p={id:uid(),item:row.id,slot,u:mod(anchor.u+(Math.random()-.5)*.02,1),v:anchor.v+(Math.random()-.5)*.03,rot:Math.round((Math.random()*2-1)*6)};
-    fitPiece(p);
-    const box=footprint(p);
-    if(box.v-box.hv<.038||box.v+box.hv>.959||occupied.some(other=>overlaps(box,other,.006)))continue;
-    anchor.used=true;best=[p,box];fewest=0;break;
-   }
-  }
   for(let n=0;n<240&&fewest>0;n++){
-   const reach=n<60?.3:.42;
-   const p={id:uid(),item:row.id,slot,u:mod(front+(n?(Math.random()*2-1)*reach:(i-(picks.length-1)/2)*.12+(Math.random()-.5)*.06),1),
-    v:n?.12+Math.random()*.76:.3+(i%3)*.2+(Math.random()-.5)*.08,rot:Math.round((Math.random()*2-1)*8)};
+   const near=n<80,du=near?(Math.random()*2-1)*.4/count:0;
+   const u=near?mod(columns[i]+du,1):mod(WRAP_SEAM+.08+Math.random()*span,1);
+   const v=n===0?rows[i]:near?clamp(rows[i]+(Math.random()*2-1)*.25,.12,.88):.12+Math.random()*.76;
+   const p={id:uid(),item:row.id,slot,u,v,rot:Math.round((Math.random()*2-1)*8)};
    fitPiece(p);
    const box=footprint(p);
    if(box.v-box.hv<.038||box.v+box.hv>.959)continue;
    const hits=occupied.filter(other=>overlaps(box,other,.006)).length;
    if(hits<fewest){fewest=hits;best=[p,box];}
-   if(!hits)break;
   }
-  if(!best){const p={id:uid(),item:row.id,slot,u:front,v:.5,rot:0};fitPiece(p);best=[p,footprint(p)];}
+  if(!best){const p={id:uid(),item:row.id,slot,u:columns[i],v:.5,rot:0};fitPiece(p);best=[p,footprint(p)];}
   state.items.push(best[0]);occupied.push(best[1]);
  }
 }
+// Larger stickers are placed first so the small ones fill the gaps.
+function area([id]){const v=itemsById.get(id)?.variants[0];return v?v.w*v.h:0;}
 function placeChosen(){
  const {chosen}=picking;
  remember();
