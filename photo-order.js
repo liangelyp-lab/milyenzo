@@ -72,7 +72,7 @@ async function submitOrder(lines,customer,status){
  const result=await orderFetch('/api/order',{
   method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({id,...customer,
-   lines:lines.map(line=>({color:line.color,palette:line.palette||'',title:paletteLabel(line.palette),qty:line.qty,
+   lines:lines.map(line=>({color:line.color,palette:line.palette||'',pack:line.pack||null,title:paletteLabel(line.palette),qty:line.qty,
     pieces:line.pieces,names:line.names,addons:line.addons||{}})),
    files:files.map(({name,blob})=>({name,size:blob.size}))})
  });

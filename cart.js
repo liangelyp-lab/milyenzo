@@ -1,3 +1,5 @@
+// Sticker packs offered per tumbler (shop-config.json), priced as pack3, pack5…
+const packs=(Array.isArray(shopConfig.packs)?shopConfig.packs:[3,5,8]).filter(n=>Number.isInteger(n)&&n>0&&n<=30);
 const cartKey='milyenzo-cart-v1';
 const maxLines=12;
 const jpegData=s=>typeof s==='string'&&s.length<1500000&&/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(s);
@@ -15,6 +17,7 @@ function readCart(){
       !jpegData(line.proof)||!jpegData(line.thumbnail))return false;
    ids.add(line.id);
    if(typeof line.palette!=='string'||line.palette.length>20)line.palette='';
+   if(!packs.includes(line.pack))line.pack=null;
    // Lines saved before shared stock have no sticker list and cannot be ordered.
    if(!line.pieces||typeof line.pieces!=='object'||!line.names||typeof line.names!=='object')return false;
    return true;
@@ -27,6 +30,7 @@ function shopPrice(key){const value=shopConfig.prices?.[key];return Number.isFin
 function linePrice(line){
  let total=shopPrice('tumbler');
  if(total===null)return null;
+ if(line.pack){const pack=shopPrice('pack'+line.pack);if(pack===null)return null;total+=pack;}
  for(const [kind,count] of Object.entries(line.addons||{})){
   if(!count)continue;
   const each=shopPrice(kind);if(each===null)return null;
@@ -47,7 +51,7 @@ function whatsappLink(text){
 }
 function lineTitle(line){
  const palette=paletteLabel(line.palette);
- return 'Tumbler · '+finish[line.color].name+(palette?' · '+palette:'');
+ return 'Tumbler · '+finish[line.color].name+(palette?' · '+palette:'')+(line.pack?' · '+line.pack+' stickers':'');
 }
 function cartUnits(){return cart.reduce((total,line)=>total+line.qty,0);}
 function unitsLabel(n){return n+' '+(n===1?'tumbler':'tumblers');}
@@ -170,6 +174,9 @@ async function addToCart(){
  if(cartBusy)return;
  if(inPicker()){showToast('Add your stickers first, then order.');goStickers();return;}
  if(pending){showToast('Place the pending sticker before adding the tumbler.');return;}
+ if(!state.pack){showToast('Choose how many stickers you want first.');setGallery(true);return;}
+ const placedCount=packStickers().length;
+ if(placedCount<state.pack){showToast('Your pack has '+state.pack+' stickers · '+placedCount+' on the tumbler. Add '+(state.pack-placedCount)+' more.');setGallery(true);return;}
  const cup=clone(state.cup),items=clone(state.items),art=new Map(items.map(p=>[p.id,actual(p)]));
  const addons=photoAddons(items);
  const {pieces,names}=stockPieces(items);
@@ -189,7 +196,7 @@ async function addToCart(){
  try{
   await Promise.all([...art.values()].map(({v})=>getImage(v.src).decode()));
   const visual=snapshotDesign({cup,items,art,palette:state.palette});
-  cart.push({id:uid(),color:cup.color,palette:state.palette,pieces,names,pieceCount:items.length,signature,qty:1,addons,photoItems:orderPhotoItems(items),...visual});
+  cart.push({id:uid(),color:cup.color,palette:state.palette,pack:state.pack,pieces,names,pieceCount:items.length,signature,qty:1,addons,photoItems:orderPhotoItems(items),...visual});
   saveCart();openCart();
  }catch{showToast('Could not prepare the tumbler preview. Try adding it again.');}
  finally{cartBusy=false;updateCartHeader();}
@@ -197,8 +204,10 @@ async function addToCart(){
 function orderMessage({name='',phone='',note='',number=null,link='',total=cartTotal()}={},lines=cart){
  const counts=lines.map((line,i)=>{
   const addons=photoAddonLabel(line.addons),palette=paletteLabel(line.palette),unit=linePrice(line);
-  return '• Design '+(i+1)+' · '+finish[line.color].name+(palette?' · '+palette:'')+' · '+unitsLabel(line.qty)+
-   (unit===null?'':' · '+money(unit)+' each')+(addons?'\n  Per tumbler: '+addons:'');
+  const chosen=Object.entries(line.names||{}).filter(([field])=>{const row=itemsById.get(field.split(':')[0]);return row&&!isBase(row);})
+   .map(([field,name])=>name+((line.pieces?.[field]||1)>1?' ×'+line.pieces[field]:''));
+  return '• Design '+(i+1)+' · '+finish[line.color].name+(palette?' · '+palette:'')+(line.pack?' · '+line.pack+'-sticker pack':'')+' · '+unitsLabel(line.qty)+
+   (unit===null?'':' · '+money(unit)+' each')+(chosen.length?'\n  Stickers: '+chosen.join(', '):'')+(addons?'\n  Per tumbler: '+addons:'');
  });
  const units=lines.reduce((sum,line)=>sum+line.qty,0);
  return [

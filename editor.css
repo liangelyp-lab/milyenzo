@@ -406,3 +406,17 @@ body[data-screen=picks] .tray{display:none}
 }
 body[data-screen=picks] .canvas-toolbar{display:none}
 .artist-content{align-content:safe center}
+
+.pack-bar{display:grid;gap:7px;margin:8px 0 6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fbf7ff}
+.pack-bar.picking{border-color:#7a4ea3;box-shadow:0 0 0 2px #7a4ea322}
+.pack-bar>strong{font-size:13px}
+.pack-chips{display:flex;gap:6px;flex-wrap:wrap}
+.pack-chip{flex:1;min-width:72px;display:grid;gap:1px;justify-items:center;padding:7px 6px;border:1px solid var(--line);border-radius:9px;background:#fff;font-weight:650;font-size:13px}
+.pack-chip small{font-weight:500;color:var(--mute);font-size:11px}
+.pack-bar .pack-chip.active,.pack-bar .pack-chip.active:hover{background:#5e3a83;border-color:#5e3a83;color:#fff}
+.pack-chip.active small{color:#eadff6}
+.pack-status{margin:0;font-size:12px;color:var(--mute)}
+.pack-actions{display:flex;gap:6px;justify-content:flex-end}
+.pack-actions button{padding:6px 12px}
+.card.chosen{outline:3px solid #6b3f96;outline-offset:-3px}
+.card.chosen .count{background:#6b3f96;color:#fff}
