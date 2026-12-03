@@ -1,12 +1,12 @@
 {
  "currency": "USD",
  "whatsapp": "",
- "packs": [3, 5, 8],
+ "packs": [5, 8, 10],
  "prices": {
   "tumbler": null,
-  "pack3": null,
   "pack5": null,
   "pack8": null,
+  "pack10": null,
   "illustration": null,
   "strip": null,
   "polaroid": null

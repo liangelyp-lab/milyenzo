@@ -18,7 +18,7 @@ Customers design a tumbler, see its price, and send the order. `POST /api/order`
 
 Before orders open:
 
-1. Set `whatsapp` (with country code) and the USD prices in `shop-config.json`. `packs` lists the sticker packs offered in step 3 (customers choose 3, 5 or 8 phrases and icons, mark them in the gallery and the Lab places them); each is priced as `pack3`, `pack5`, `pack8` on top of `tumbler`. The app and the order API both read this file. Until `whatsapp` is set, orders are saved the same way and the customer sends them to @milyenzo_ in the Instagram chat; until prices are set, they show as “to be confirmed”.
+1. Set `whatsapp` (with country code) and the USD prices in `shop-config.json`. `packs` lists the sticker packs offered in step 3 (customers choose 5, 8 or 10 phrases and icons, mark them in the gallery and the Lab places them); each is priced as `pack5`, `pack8`, `pack10` on top of `tumbler`. The app and the order API both read this file. Until `whatsapp` is set, orders are saved the same way and the customer sends them to @milyenzo_ in the Instagram chat; until prices are set, they show as “to be confirmed”.
 2. Keep the Vercel Blob store connected. Stock (`milyenzo-data/stock.json`), order numbers, orders and order files are kept there privately. If Upstash Redis is ever connected (`KV_REST_API_URL`, `KV_REST_API_TOKEN`), stock and orders move to it and stock is taken atomically; with the Blob store, two orders in the same instant could both take the last copy.
 3. Add `ADMIN_PASSWORD` in Vercel, then open `/admin.html` to load the stock. The first time, “Set every sticker to 1” gives a starting count to review and save.
 

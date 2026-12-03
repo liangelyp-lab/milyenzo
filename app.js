@@ -11,7 +11,7 @@ const categoryLabels={'Íconos':'Icons',Frases:'Phrases',Formas:'Shapes'};
 const base={version:1,scaleRevision:3,cup:{top:94,bottom:67,height:181,color:'taupe'},palette:'',pack:null,calibration:1,anchor:'',items:[],custom:[],adjustments:{},dimensions:{},yaw:0};
 const clone=structuredClone;
 let state=clone(base), selected=null, view='3d', cat='Todas', history=[], pending=null, gesture=null, flatBox=null;
-let galleryOpen=false, colorOpen=false, lastStudioView='3d', colorFilter='';
+let galleryOpen=false, colorOpen=false, lastStudioView='3d';
 const mobileLayout=matchMedia('(max-width: 700px)');
 const touches=new Map();
 let orbit=null, orbitUsed=false;
@@ -294,7 +294,7 @@ function previewCandidate(row,slot){
  if(mobileLayout.matches)setGallery(false);
  controls();inspector();(view==='flat'?flat:modelCanvas).focus({preventScroll:true});showToast('Choose where to place '+row.name+'.');
 }
-// Sticker packs: the customer chooses how many phrases and icons (3, 5 or 8), marks them in
+// Sticker packs: the customer chooses how many phrases and icons (5, 8 or 10), marks them in
 // the gallery, and the Lab places them on the tumbler over the palette; they can be moved after.
 let picking=null;
 const isPackSticker=row=>Boolean(row)&&inventoryIds.has(row.id)&&!isBase(row);
@@ -317,28 +317,40 @@ function toggleChosen(row){
  else{showToast('You chose '+picking.pack+' already. Tap one to remove it, or pick a bigger pack.');return;}
  gallery();
 }
-function placeChosen(){
- const {pack,chosen}=picking;
- remember();
+// Places pack stickers ([rowId, slot] pairs) at free spots over the palette, away from the handle
+// and from text, photos and each other. The palette pieces stay where they are.
+function scatterStickers(picks){
  const keep=state.items.filter(p=>!isPackSticker(itemsById.get(p.item)));
  state.items=keep;
  const occupied=[{u:WRAP_SEAM,v:.5,hu:.07,hv:.5},...keep.filter(p=>!p.base).map(p=>footprint(p))];
  const front=mod(WRAP_SEAM+.5,1);
- for(const [i,id] of chosen.entries()){
-  const row=itemsById.get(id),slot=available(row)[0];if(!slot)continue;
-  let best=null;
-  for(let n=0;n<80;n++){
-   const spread=n<40?.3:.45;
-   const p={id:uid(),item:row.id,slot,u:mod(front+(n?(Math.random()*2-1)*spread:(i-(chosen.length-1)/2)*.12),1),v:n?.2+Math.random()*.6:.3+(i%3)*.2,rot:Math.round((Math.random()*2-1)*8)};
+ // Larger stickers go first so the small ones fill the gaps.
+ const area=([id])=>{const v=itemsById.get(id)?.variants[0];return v?v.w*v.h:0;};
+ for(const [i,[id,wanted]] of randomized(picks).sort((a,b)=>area(b)-area(a)).entries()){
+  // A sticker being shuffled keeps its own copy, even if the cart now holds the rest of the stock.
+  const row=itemsById.get(id),slot=wanted&&!state.items.some(p=>p.slot===wanted)?wanted:available(row)[0];if(!slot)continue;
+  // Near the front first, then anywhere around the tumbler except the handle; if nothing is
+  // free, the spot that overlaps least.
+  let best=null,fewest=Infinity;
+  for(let n=0;n<240;n++){
+   const reach=n<60?.3:.42;
+   const p={id:uid(),item:row.id,slot,u:mod(front+(n?(Math.random()*2-1)*reach:(i-(picks.length-1)/2)*.12+(Math.random()-.5)*.06),1),
+    v:n?.12+Math.random()*.76:.3+(i%3)*.2+(Math.random()-.5)*.08,rot:Math.round((Math.random()*2-1)*8)};
    fitPiece(p);
    const box=footprint(p);
    if(box.v-box.hv<.038||box.v+box.hv>.959)continue;
-   if(occupied.some(other=>overlaps(box,other,.006)))continue;
-   best=[p,box];break;
+   const hits=occupied.filter(other=>overlaps(box,other,.006)).length;
+   if(hits<fewest){fewest=hits;best=[p,box];}
+   if(!hits)break;
   }
   if(!best){const p={id:uid(),item:row.id,slot,u:front,v:.5,rot:0};fitPiece(p);best=[p,footprint(p)];}
   state.items.push(best[0]);occupied.push(best[1]);
  }
+}
+function placeChosen(){
+ const {pack,chosen}=picking;
+ remember();
+ scatterStickers(chosen.map(id=>[id,null]));
  state.pack=pack;picking=null;selected=null;pending=null;
  if(inPicker())switchView(lastStudioView);
  if(mobileLayout.matches)setGallery(false);
@@ -378,7 +390,7 @@ function gallery(){
   if(isBase(row))continue;
   const max=qty(row),unused=available(row);total+=max;free+=unused.length;
   const families=stickerColors.get(row.id)||[];
-  if((cat!=='Todas'&&cat!==row.category)||(colorFilter&&!families.includes(colorFilter))||!normalize(row.name).includes(query))continue;
+  if((cat!=='Todas'&&cat!==row.category)||!normalize(row.name).includes(query))continue;
   const sample=actualSlot(row,unused[0]||row.id+':0');
   // While choosing a pack, stickers already on this design count as free to choose again.
   const ready=picking?slots(row).length>0:unused.length>0,chosen=Boolean(picking?.chosen.includes(row.id));
@@ -389,7 +401,7 @@ function gallery(){
   add.draggable=!picking&&!!unused.length;
   add.addEventListener('click',()=>{
    if(picking)toggleChosen(row);
-   else if(!state.pack)choosePack(packs[1]??packs[0]);
+   else if(!state.pack)choosePack(packs[0]);
    else previewCandidate(row,unused[0]);
   });
   add.addEventListener('dragstart',e=>{
@@ -418,20 +430,6 @@ function sizeSummary(row){
   parts.push((['Small','Medium','Large'].includes(v.label)?v.label[0]+' ':'')+size);
  }
  return parts.join(' · ')+' mm';
-}
-function colorFilters(){
- const box=$('color-filter');
- const all=button('All colors',()=>{colorFilter='';colorFilters();gallery();});
- all.setAttribute('aria-pressed',String(!colorFilter));if(!colorFilter)all.classList.add('active');
- box.replaceChildren(all);
- const present=new Set(inventory.filter(row=>!isBase(row)).flatMap(row=>stickerColors.get(row.id)||[]));
- for(const [family,info] of Object.entries(colorFamilies)){
-  if(!present.has(family))continue;
-  const b=button('',()=>{colorFilter=colorFilter===family?'':family;colorFilters();gallery();},'color-chip');
-  const dot=el('i');dot.style.background=info.css;b.append(dot,el('span',info.name));
-  b.setAttribute('aria-pressed',String(colorFilter===family));if(colorFilter===family)b.classList.add('active');
-  box.append(b);
- }
 }
 const imgs=new Map(), rotated=new Map(), masks=new Map();
 function getImage(src){
@@ -888,11 +886,16 @@ function applySuggestion(color,index,items){
  render(true);
  showToast(palette.id==='none'?'Plain tumbler · add phrases and icons from the Gallery':palette.title+' · '+items.length+' color pieces');
 }
+// Shuffle moves the chosen stickers to new spots; the palette and the sticker choice stay the same.
 function shuffleLayout(){
- const key=state.palette;
- if(!paletteIndex.has(key)||key==='none'){showToast('Choose a color palette first.');switchView('artist');return;}
- const index=paletteIndex.get(key);
- applySuggestion(state.cup.color,index,suggestLayout(state.cup.color,index));
+ const stickers=packStickers();
+ if(!stickers.length){showToast('Choose your stickers first.');goStickers();setGallery(true);return;}
+ remember();
+ scatterStickers(stickers.map(p=>[p.item,p.slot]));
+ selected=null;pending=null;
+ if(inPicker())switchView(lastStudioView);
+ render(true);
+ showToast('Stickers shuffled · same stickers, new spots');
 }
 const artistPicks=new Map();
 const artistCards=new Map();
@@ -1145,7 +1148,6 @@ $('studio-tab').onclick=()=>{
 mobileLayout.addEventListener('change',updateMobileNavigation);
 $('add-to-cart').onclick=addToCart;
 $('search').addEventListener('input',gallery);
-colorFilters();
 $('filter').addEventListener('click',e=>{
  const b=e.target.closest('[data-cat]');if(!b)return;
  cat=b.dataset.cat;

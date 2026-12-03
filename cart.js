@@ -1,5 +1,5 @@
-// Sticker packs offered per tumbler (shop-config.json), priced as pack3, pack5…
-const packs=(Array.isArray(shopConfig.packs)?shopConfig.packs:[3,5,8]).filter(n=>Number.isInteger(n)&&n>0&&n<=30);
+// Sticker packs offered per tumbler (shop-config.json), priced as pack5, pack8…
+const packs=(Array.isArray(shopConfig.packs)?shopConfig.packs:[5,8,10]).filter(n=>Number.isInteger(n)&&n>0&&n<=30);
 const cartKey='milyenzo-cart-v1';
 const maxLines=12;
 const jpegData=s=>typeof s==='string'&&s.length<1500000&&/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(s);
