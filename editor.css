@@ -436,3 +436,9 @@ body[data-screen=picks] .canvas-toolbar{display:none}
 }
 .card.chosen{outline:3px solid #6b3f96;outline-offset:-3px}
 .card.chosen .count{background:#6b3f96;color:#fff}
+
+.ink-note{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12px;color:var(--mute)}
+.ink-note span{flex:1;min-width:0}
+.ink-dot{width:12px;height:12px;border-radius:50%;flex:0 0 auto;border:1px solid #2c213855}
+.ink-dot.white{background:#fff}.ink-dot.black{background:#1f1b24}
+.ink-toggle{font-size:12px;padding:3px 8px;white-space:nowrap}

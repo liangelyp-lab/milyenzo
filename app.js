@@ -297,6 +297,21 @@ function previewCandidate(row,slot){
 // Sticker packs: the customer chooses how many phrases and icons (5, 8 or 10), marks them in
 // the gallery, and the Lab places them on the tumbler over the palette; they can be moved after.
 let picking=null;
+// Phrases and icons come in white or black ink: white reads on the taupe and black tumblers,
+// black on ivory and sage. The gallery shows the ink that suits the chosen tumbler.
+let showAllInks=false;
+const inkFor=color=>color==='white'||color==='sage'?'black':'white';
+const inkName={white:'White',black:'Black'};
+function inkMismatch(row){
+ const families=stickerColors.get(row.id)||[],ink=inkFor(state.cup.color),other=ink==='white'?'black':'white';
+ return families.includes(other)&&!families.includes(ink)&&families.length===1;
+}
+function inkNote(){
+ const box=$('ink-note'),ink=inkFor(state.cup.color),other=ink==='white'?'black':'white';
+ const toggle=button(showAllInks?'Show only '+ink:'Show '+other+' too',()=>{showAllInks=!showAllInks;gallery();},'ink-toggle');
+ const dot=el('i',undefined,'ink-dot '+ink);
+ box.replaceChildren(dot,el('span',showAllInks?'All inks shown · '+inkName[ink]+' suits your '+finish[state.cup.color].name+' tumbler':inkName[ink]+' stickers for your '+finish[state.cup.color].name+' tumbler'),toggle);
+}
 const isPackSticker=row=>Boolean(row)&&inventoryIds.has(row.id)&&!isBase(row);
 const packStickers=(items=state.items)=>items.filter(p=>isPackSticker(itemsById.get(p.item)));
 function packRoom(row){
@@ -383,14 +398,14 @@ function packBar(){
  bar.classList.toggle('picking',Boolean(picking));
 }
 function gallery(){
- packBar();
+ packBar();inkNote();
  const query=normalize($('search').value.trim()),list=$('cards');list.replaceChildren();
  let total=0,free=0;
  for(const row of itemsById.values()){
   if(isBase(row))continue;
   const max=qty(row),unused=available(row);total+=max;free+=unused.length;
   const families=stickerColors.get(row.id)||[];
-  if((cat!=='Todas'&&cat!==row.category)||!normalize(row.name).includes(query))continue;
+  if((!showAllInks&&inkMismatch(row)&&!picking?.chosen.includes(row.id)&&!state.items.some(p=>p.item===row.id))||(cat!=='Todas'&&cat!==row.category)||!normalize(row.name).includes(query))continue;
   const sample=actualSlot(row,unused[0]||row.id+':0');
   // While choosing a pack, stickers already on this design count as free to choose again.
   const ready=picking?slots(row).length>0:unused.length>0,chosen=Boolean(picking?.chosen.includes(row.id));
@@ -410,6 +425,7 @@ function gallery(){
   });
   const img=el('img');img.src=sample.v.src;img.alt='';img.draggable=false;img.loading='lazy';
   const art=el('div',undefined,'art');art.append(img);
+  art.style.background=finish[state.cup.color].css; // preview on the chosen tumbler color
   const desc=el('div',undefined,'desc');desc.append(el('strong',row.name),el('small',sizeSummary(row),'sizes'));
   if(families.length){const dots=paletteSwatches(families);dots.title=families.map(f=>colorFamilies[f].name).join(', ');desc.append(dots);}
   add.append(art,desc);
@@ -1057,7 +1073,7 @@ function paintTumbler(color){
  }else{ctx.fillStyle=finish[color].css;ctx.fillRect(85,88,190,285);}
 }
 function chooseTumbler(color){
- if(color!==state.cup.color){remember();state.cup.color=color;artistKey='';controls();request();queueSave();}
+ if(color!==state.cup.color){remember();state.cup.color=color;artistKey='';controls();request();queueSave();gallery();}
  for(const [key,card] of tumblerCards){
   const active=key===color;
   card.root.classList.toggle('is-selected',active);card.select.setAttribute('aria-pressed',String(active));card.badge.hidden=!active;
@@ -1157,7 +1173,7 @@ $('filter').addEventListener('click',e=>{
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
 document.querySelectorAll('[data-color]').forEach(b=>b.addEventListener('click',()=>{
  if(b.dataset.color===state.cup.color)return;
- remember();state.cup.color=b.dataset.color;colorOpen=false;controls();request();queueSave();
+ remember();state.cup.color=b.dataset.color;colorOpen=false;controls();request();queueSave();gallery();
 }));
 $('left').onclick=()=>setYaw(state.yaw-30);$('right').onclick=()=>setYaw(state.yaw+30);
 $('front').onclick=()=>setYaw(0);
