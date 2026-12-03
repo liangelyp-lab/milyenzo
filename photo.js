@@ -1,5 +1,10 @@
 const photoDensity=12;
-const photoFee='Additional charge · to be confirmed';
+const photoFee=(()=>{
+ const set=['illustration','strip'].map(kind=>[kind,shopConfig.prices?.[kind]]).filter(([,value])=>Number.isFinite(value)&&value>=0);
+ if(!set.length)return 'Additional charge · to be confirmed';
+ const names={illustration:'Illustration',strip:'Polaroid strip'};
+ return 'Additional charge · '+set.map(([kind,value])=>names[kind]+' +'+new Intl.NumberFormat('en-US',{style:'currency',currency:shopConfig.currency||'USD'}).format(value)).join(' · ');
+})();
 const photoFormats={
  illustration:{name:'Photo illustration',w:42,h:50,count:1},
  strip:{name:'Polaroid strip',w:92,h:44,count:3}

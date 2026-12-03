@@ -1,5 +1,4 @@
 const cartKey='milyenzo-cart-v1';
-const instagramChat='https://ig.me/m/milyenzo_';
 const maxLines=12;
 const jpegData=s=>typeof s==='string'&&s.length<1500000&&/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(s);
 let cart=readCart(), cartBusy=false, orderNote='';
@@ -16,9 +15,35 @@ function readCart(){
       !jpegData(line.proof)||!jpegData(line.thumbnail))return false;
    ids.add(line.id);
    if(typeof line.palette!=='string'||line.palette.length>20)line.palette='';
+   // Lines saved before shared stock have no sticker list and cannot be ordered.
+   if(!line.pieces||typeof line.pieces!=='object'||!line.names||typeof line.names!=='object')return false;
    return true;
   });
  }catch{return []}
+}
+function money(value){return new Intl.NumberFormat('en-US',{style:'currency',currency:shopConfig.currency||'USD'}).format(value);}
+function shopPrice(key){const value=shopConfig.prices?.[key];return Number.isFinite(value)&&value>=0?value:null;}
+// Price of one tumbler with its photo add-ons; null until the studio sets prices.
+function linePrice(line){
+ let total=shopPrice('tumbler');
+ if(total===null)return null;
+ for(const [kind,count] of Object.entries(line.addons||{})){
+  if(!count)continue;
+  const each=shopPrice(kind);if(each===null)return null;
+  total+=each*count;
+ }
+ return Math.round(total*100)/100;
+}
+function cartTotal(){
+ const prices=cart.map(linePrice);
+ return prices.includes(null)?null:Math.round(cart.reduce((sum,line,i)=>sum+prices[i]*line.qty,0)*100)/100;
+}
+// Orders go to WhatsApp once the studio sets its number in shop-config.json; until then, to the Instagram chat.
+const instagramChat='https://ig.me/m/milyenzo_';
+const orderChannel=()=>shopConfig.whatsapp?'WhatsApp':'Instagram';
+function whatsappLink(text){
+ const number=String(shopConfig.whatsapp||'').replace(/\D/g,'');
+ return number?'https://wa.me/'+number+'?text='+encodeURIComponent(text):'';
 }
 function lineTitle(line){
  const palette=paletteLabel(line.palette);
@@ -34,8 +59,8 @@ function updateCartHeader(){
  bag.setAttribute('aria-label',toggle.getAttribute('aria-label'));
  bagCount.hidden=!units;bagCount.textContent=counter.textContent;
  const add=$('add-to-cart');
- add.disabled=cartBusy||view==='artist';
- add.title=view==='artist'?'Choose a design from Artist’s picks to add a tumbler':'Add to cart';
+ add.disabled=cartBusy||inPicker();
+ add.title=inPicker()?'Finish the steps to add your tumbler':'Add to cart';
 }
 function saveCart(){
  try{localStorage.setItem(cartKey,JSON.stringify(cart));}
@@ -55,6 +80,8 @@ function showProof(line){
 function changeQuantity(line,delta,focus){
  const next=clamp(line.qty+delta,1,99);
  if(next===line.qty)return;
+ const short=delta>0?stockShortfall(line.pieces,line.names):[];
+ if(short.length){showToast('Not enough stock for another one: '+shortList(short));return;}
  line.qty=next;saveCart();openCart();
  const row=document.getElementById('line-'+line.id);
  const controls=row?.querySelectorAll('.cart-qty button');
@@ -80,8 +107,9 @@ function openCart(){
    button('Remove',()=>{
     cart=cart.filter(x=>x.id!==line.id);saveCart();openCart();
    },'cart-remove'));
-  const addons=photoAddonLabel(line.addons);
-  if(addons)meta.insertBefore(el('p',addons+' · '+photoFee,'cart-addons'),meta.lastElementChild);
+  const addons=photoAddonLabel(line.addons),unit=linePrice(line);
+  if(addons)meta.insertBefore(el('p',addons,'cart-addons'),meta.lastElementChild);
+  meta.insertBefore(el('p',unit===null?'Price to be confirmed':money(unit)+' each','cart-price'),meta.lastElementChild);
   const amount=el('div',undefined,'cart-qty');
   const less=button('−',()=>changeQuantity(line,-1,0)),more=button('+',()=>changeQuantity(line,1,1));
   less.disabled=line.qty<=1;more.disabled=line.qty>=99;
@@ -90,7 +118,8 @@ function openCart(){
   item.append(thumb,meta,amount);list.append(item);
  }
  const bottom=el('div',undefined,'cart-end');
- bottom.append(el('strong',unitsLabel(n)),button('Send order',openCheckout,'primary'));
+ const total=cartTotal();
+ bottom.append(el('strong',unitsLabel(n)+(total===null?'':' · '+money(total))),button('Send order',openCheckout,'primary'));
  box.append(list,bottom,el('p',workshopNote,'fine-print'),
   footer(button('Keep designing',closeDialog)));
  dialogForCart('Cart',box);
@@ -138,15 +167,19 @@ function snapshotDesign(current){
  return {proof:cover.toDataURL('image/jpeg',.87),thumbnail:thumb.toDataURL('image/jpeg',.84)};
 }
 async function addToCart(){
- if(cartBusy||view==='artist')return;
+ if(cartBusy)return;
+ if(inPicker()){showToast('Add your stickers first, then order.');goStickers();return;}
  if(pending){showToast('Place the pending sticker before adding the tumbler.');return;}
  const cup=clone(state.cup),items=clone(state.items),art=new Map(items.map(p=>[p.id,actual(p)]));
  const addons=photoAddons(items);
+ const {pieces,names}=stockPieces(items);
  const signature=JSON.stringify([cup,items.map(p=>{
   const a=art.get(p.id);
   return [p.item,p.slot,p.u,p.v,p.rot,a.w,a.h];
  })]);
  const existing=cart.find(line=>line.signature===signature);
+ const short=stockShortfall(pieces,names);
+ if(short.length){showToast('Out of stock: '+shortList(short)+'. Remove '+(short.length===1?'it':'them')+' to continue.');return;}
  if(existing){
   if(existing.qty<99)existing.qty++;
   saveCart();openCart();return;
@@ -156,67 +189,113 @@ async function addToCart(){
  try{
   await Promise.all([...art.values()].map(({v})=>getImage(v.src).decode()));
   const visual=snapshotDesign({cup,items,art,palette:state.palette});
-  cart.push({id:uid(),color:cup.color,palette:state.palette,pieceCount:items.length,signature,qty:1,addons,photoItems:orderPhotoItems(items),...visual});
+  cart.push({id:uid(),color:cup.color,palette:state.palette,pieces,names,pieceCount:items.length,signature,qty:1,addons,photoItems:orderPhotoItems(items),...visual});
   saveCart();openCart();
  }catch{showToast('Could not prepare the tumbler preview. Try adding it again.');}
  finally{cartBusy=false;updateCartHeader();}
 }
-function orderMessage(note){
- const counts=cart.map((line,i)=>{
-  const addons=photoAddonLabel(line.addons);
-  const palette=paletteLabel(line.palette);
-  return '• Design '+(i+1)+' · '+finish[line.color].name+(palette?' · '+palette:'')+' · '+unitsLabel(line.qty)+(addons?'\n  Per tumbler: '+addons+' · '+photoFee:'');
+function orderMessage({name='',phone='',note='',number=null,link='',total=cartTotal()}={},lines=cart){
+ const counts=lines.map((line,i)=>{
+  const addons=photoAddonLabel(line.addons),palette=paletteLabel(line.palette),unit=linePrice(line);
+  return '• Design '+(i+1)+' · '+finish[line.color].name+(palette?' · '+palette:'')+' · '+unitsLabel(line.qty)+
+   (unit===null?'':' · '+money(unit)+' each')+(addons?'\n  Per tumbler: '+addons:'');
  });
- return ['Hi, milyenzo_! I would like to order these custom tumblers:',...counts,
-  'Total: '+unitsLabel(cartUnits())+(note?'\nNote: '+note:'')].join('\n');
+ const units=lines.reduce((sum,line)=>sum+line.qty,0);
+ return [
+  'Hi milyenzo_! '+(number?'Here is my tumbler order #'+String(number).padStart(4,'0'):'I would like to order these custom tumblers')+':',
+  ...(name?['Name: '+name]:[]),...(phone?['Phone: '+phone]:[]),
+  ...counts,
+  'Total: '+unitsLabel(units)+(total===null?' · price to be confirmed':' · '+money(total)),
+  ...(note?['Note: '+note]:[]),
+  ...(link?['Order details: '+link]:[]),
+ ].join('\n');
 }
-async function copyOrder(message){
- try{
-  await navigator.clipboard.writeText(message.value);
- }catch{
-  message.focus();message.select();
-  try{if(!document.execCommand('copy'))throw Error('clipboard');}
-  catch{showToast('The message is selected and ready to copy.');return;}
+// Without the shared order store, the order goes straight to the chat: the customer sends the
+// message and then the design images (and any original photos) in the same conversation.
+function chatOrder(lines,customer,files){
+ const text=orderMessage(customer,lines)+'\nI will send '+(files.length>1?'the '+files.length+' design images':'the design image')+' in this chat.';
+ const box=el('div');
+ const copy=el('textarea',undefined,'checkout-message');copy.readOnly=true;copy.rows=6;copy.value=text;
+ const open=el('a','','order-link');open.target='_blank';open.rel='noopener noreferrer';
+ const first=shopConfig.whatsapp?'1. Send the order on WhatsApp.':'1. Copy the order and paste it in the Instagram chat with @milyenzo_.';
+ if(shopConfig.whatsapp){open.textContent='Send on WhatsApp';open.href=whatsappLink(text);}
+ else{
+  open.textContent='Copy and open Instagram';open.href=instagramChat;
+  open.addEventListener('click',()=>{navigator.clipboard?.writeText(text).then(()=>showToast('Order copied · paste it in the chat'),()=>{});});
  }
- showToast('Message copied');
+ const shared=files.map(({name,blob})=>new File([blob],name,{type:blob.type||'image/jpeg'}));
+ const canShare=navigator.canShare?.({files:shared});
+ const images=button(canShare?'Share design images':'Save design images',async()=>{
+  if(canShare){try{await navigator.share({files:shared});}catch{}return;}
+  for(const file of shared){
+   const link=el('a');link.href=URL.createObjectURL(file);link.download=file.name;link.click();
+   setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  }
+ });
+ const done=button('Done',()=>{
+  const sent=new Set(lines.map(line=>line.id));cart=cart.filter(line=>!sent.has(line.id));saveCart();
+  orderNote='';updateCartHeader();render(true);closeDialog();
+ });
+ box.append(el('p',first),copy,el('p','2. Send the design images'+(files.length>1?' ('+files.length+')':'')+' in the same chat, so the studio sees your tumbler'+(lines.some(line=>photoAddonLabel(line.addons))?' and your original photos':'')+'.'),
+  el('p','We will confirm the stickers, price, payment and delivery with you there.'),footer(done,images,open));
+ dialogForCart('Your order is ready',box);
 }
 function openCheckout(){
  if(!cart.length){openCart();return;}
- const needsPhotos=cart.some(line=>photoAddonLabel(line.addons));
  const form=el('form',undefined,'gallery-request-form');
- const intro=needsPhotos?'Send your designs and original photos directly to the studio.':'Send your designs directly to the studio.';
- form.append(el('p',intro));
- const email=el('input');email.type='email';email.required=true;email.maxLength=254;email.autocomplete='email';email.placeholder='you@example.com';
+ form.append(el('p','Send your order to the studio on '+orderChannel()+'. We will confirm the price, payment and delivery with you in the chat.'));
+ const name=el('input');name.required=true;name.maxLength=80;name.autocomplete='name';name.placeholder='Your name';
+ const phone=el('input');phone.type='tel';phone.required=true;phone.maxLength=25;phone.autocomplete='tel';phone.placeholder='+1 305 555 0100';
+ phone.pattern='\\+?[\\d\\s\\(\\)\\.\\-]{7,25}';phone.title='Your phone or WhatsApp number with country code';
  const notes=el('textarea',undefined,'order-note');
- notes.maxLength=160;notes.rows=2;notes.value=orderNote;notes.placeholder='Notes for the studio';
- const message=el('textarea',undefined,'checkout-message');message.readOnly=true;message.rows=5;
- const refresh=()=>{orderNote=notes.value;message.value=orderMessage(orderNote.trim());};
- notes.addEventListener('input',refresh);refresh();
- form.append(formLabel('Contact email',email),formLabel('Optional note',notes),formLabel('Order summary',message));
+ notes.maxLength=300;notes.rows=2;notes.value=orderNote;notes.placeholder='Notes for the studio';
+ const message=el('textarea',undefined,'checkout-message');message.readOnly=true;message.rows=6;
+ const details=()=>({name:name.value.trim(),phone:phone.value.trim(),note:notes.value.trim()});
+ const refresh=()=>{orderNote=notes.value;message.value=orderMessage(details());};
+ for(const input of [name,phone,notes])input.addEventListener('input',refresh);refresh();
+ form.append(formLabel('Name',name),formLabel('Phone / WhatsApp',phone),formLabel('Optional note',notes),formLabel('Order summary',message));
  const status=el('p',undefined,'gallery-request-status');status.setAttribute('role','status');
- const send=submit('Send order by email'),back=button('Back to cart',openCart);
- const actions=footer(back,send);
- if(!needsPhotos){
-  const copy=button('Copy message',()=>copyOrder(message),'checkout-copy');
-  const chat=el('a','Open Instagram chat','order-link');chat.href=instagramChat;chat.target='_blank';chat.rel='noopener noreferrer';
-  actions.prepend(copy,chat);
- }
- actions.classList.add('checkout-footer');
+ const send=submit('Send order on '+orderChannel()),back=button('Back to cart',openCart);
+ const blocked=stockState==='loading'?'Stock is still loading. Try again in a moment.':'';
+ if(blocked){status.textContent=blocked;send.disabled=true;}
+ const actions=footer(back,send);actions.classList.add('checkout-footer');
  form.append(status,actions);
  form.addEventListener('submit',async event=>{
   event.preventDefault();
   if(send.disabled)return;
-  const lines=clone(cart);
-  email.readOnly=true;notes.readOnly=true;send.disabled=true;back.disabled=true;
+  const lines=clone(cart),customer=details();
+  for(const input of [name,phone,notes])input.readOnly=true;
+  send.disabled=true;back.disabled=true;
   try{
-   await emailOrder(lines,email.value.trim(),message.value,status);
+   if(stockState==='static'){
+    status.textContent='Preparing your design images…';
+    const files=await collectOrderFiles(lines);
+    status.textContent='';
+    if(form.isConnected)chatOrder(lines,customer,files);
+    return;
+   }
+   const placed=await submitOrder(lines,customer,status);
    const sent=new Set(lines.map(line=>line.id));cart=cart.filter(line=>!sent.has(line.id));saveCart();
+   orderNote='';updateCartHeader();loadStock();
+   const text=orderMessage({...customer,number:placed.number,link:placed.link,total:placed.total},lines);
    const confirmation=el('div');
-   confirmation.append(el('p','Order sent. The studio will reply to the email you provided.'),footer(button('Done',closeDialog,'primary')));
-   if(form.isConnected)dialogForCart('Order sent',confirmation);
+   const open=el('a','','order-link');open.target='_blank';open.rel='noopener noreferrer';
+   if(shopConfig.whatsapp){
+    open.textContent='Send on WhatsApp';open.href=whatsappLink(text);
+    confirmation.append(el('p','Your stickers are reserved. Tap the button to send the order to the studio on WhatsApp; we will confirm the price, payment and delivery there.'));
+   }else{
+    // Instagram cannot prefill a message, so the order is copied for the customer to paste.
+    open.textContent='Copy and open Instagram';open.href=instagramChat;
+    open.addEventListener('click',()=>{navigator.clipboard?.writeText(text).then(()=>showToast('Order copied · paste it in the chat'),()=>{});});
+    const copy=el('textarea',undefined,'checkout-message');copy.readOnly=true;copy.rows=6;copy.value=text;
+    confirmation.append(el('p','Your stickers are reserved. Copy this message and send it to @milyenzo_ on Instagram; we will confirm the price, payment and delivery there.'),copy);
+   }
+   confirmation.append(footer(button('Done',closeDialog),open));
+   if(form.isConnected)dialogForCart('Order #'+String(placed.number).padStart(4,'0')+' saved',confirmation);
   }catch(error){
    status.textContent=error.message||'The order could not be sent.';
-  }finally{email.readOnly=false;notes.readOnly=false;send.disabled=false;back.disabled=false;}
+   if(error.short)loadStock();
+  }finally{for(const input of [name,phone,notes])input.readOnly=false;send.disabled=!!blocked;back.disabled=false;}
  });
  dialogForCart('Send order',form);
 }

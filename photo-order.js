@@ -32,7 +32,7 @@ async function collectOrderFiles(lines){
   }
  }
  if(files.length>maxOrderAttachments||files.reduce((n,file)=>n+file.blob.size,0)>maxOrderBytes){
-  throw Error('This order exceeds the email attachment limit. Split it into smaller orders or choose smaller photos.');
+  throw Error('This order is too large. Split it into smaller orders or choose smaller photos.');
  }
  return files;
 }
@@ -43,32 +43,40 @@ async function orderFetch(url,options){
  catch{throw Error('The connection was interrupted. Your cart is ready to retry.');}
  if(!response.ok){
   const payload=await response.json().catch(()=>null);
-  throw Error(payload?.error||'The order could not be sent. Please try again.');
+  const error=Error(payload?.error||'The order could not be sent. Please try again.');
+  if(Array.isArray(payload?.short))error.short=payload.short;
+  throw error;
  }
  return response.json();
 }
 
-async function emailOrder(lines,email,message,status){
- if(location.protocol==='file:')throw Error('Email delivery is available on the hosted Lab.');
- const signature=JSON.stringify([lines.map(({id,qty})=>[id,qty]),email,message]);
+// Uploads the design previews and original photos, then registers the order: the server
+// takes the stickers from shared stock and returns the order number and its private link.
+async function submitOrder(lines,customer,status){
+ if(location.protocol==='file:')throw Error('Orders can be sent from the hosted Lab.');
+ const signature=JSON.stringify([lines.map(({id,qty})=>[id,qty]),customer]);
  if(orderReceipt?.signature!==signature)orderReceipt={signature,id:crypto.randomUUID()};
  const {id}=orderReceipt;
- status.textContent='Preparing original photos and design previews…';
+ status.textContent='Preparing your design previews…';
  const files=await collectOrderFiles(lines);
  for(const [index,{blob}] of files.entries()){
-  status.textContent='Uploading attachment '+(index+1)+' of '+files.length+'…';
+  status.textContent='Uploading file '+(index+1)+' of '+files.length+'…';
   for(let start=0;start<blob.size;start+=orderChunkBytes){
    const query=new URLSearchParams({id,file:String(index),part:String(start/orderChunkBytes)});
-   await orderFetch('/api/photo-order?'+query,{
+   await orderFetch('/api/order?'+query,{
     method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:blob.slice(start,start+orderChunkBytes)
    });
   }
  }
- status.textContent='Sending your order…';
- const result=await orderFetch('/api/photo-order',{
+ status.textContent='Reserving your stickers…';
+ const result=await orderFetch('/api/order',{
   method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({id,email,message,files:files.map(({name,blob})=>({name,size:blob.size}))})
+  body:JSON.stringify({id,...customer,
+   lines:lines.map(line=>({color:line.color,palette:line.palette||'',title:paletteLabel(line.palette),qty:line.qty,
+    pieces:line.pieces,names:line.names,addons:line.addons||{}})),
+   files:files.map(({name,blob})=>({name,size:blob.size}))})
  });
- if(result.sent!==true)throw Error('The order could not be confirmed. Please try again.');
+ if(!Number.isInteger(result.number)||typeof result.link!=='string')throw Error('The order could not be confirmed. Please try again.');
  orderReceipt=null;
+ return result;
 }

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Stock · milyenzo_ lab</title>
+<style>
+[hidden]{display:none!important}
+:root{font-family:system-ui,-apple-system,sans-serif;color:#2c2138;background:#fcfafd}
+body{max-width:980px;margin:0 auto;padding:18px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:22px 0 8px}
+p{color:#64546f;font-size:14px}
+button,input{font:inherit;border:1px solid #e1d5eb;border-radius:9px;background:#fff;padding:7px 11px}
+button.primary{background:#71469b;color:#fff;border-color:#71469b;font-weight:650}
+button:disabled{opacity:.5}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;position:sticky;top:0;background:#fcfafd;padding:10px 0;z-index:2;border-bottom:1px solid #e1d5eb}
+.bar input[type=search]{flex:1;min-width:160px}
+table{width:100%;border-collapse:collapse}
+td{border-bottom:1px solid #eee5f3;padding:6px 4px;vertical-align:middle;font-size:14px}
+td.pic{width:64px}td.pic img{width:56px;height:44px;object-fit:contain;background:#b6a2c9;border-radius:7px;padding:3px}
+td.qty{white-space:nowrap;width:150px}td.qty input{width:58px;text-align:center}
+tr.changed td{background:#f6eefb}tr.empty td.name{color:#a0313a}
+small{color:#64546f}
+#status{min-height:20px;font-weight:600}
+</style>
+</head>
+<body>
+<h1>Sticker stock</h1>
+<p>Copies left of each sticker and size. Orders take their stickers automatically; add copies here when you print new sheets, or give them back if an order is cancelled.</p>
+<form id="login" class="bar"><input id="password" type="password" placeholder="Panel password" autocomplete="current-password" required><button class="primary">Open</button></form>
+<div id="panel" hidden>
+ <div class="bar">
+  <input id="search" type="search" placeholder="Search stickers">
+  <button id="seed" type="button" hidden>Set every sticker to 1</button>
+  <button id="save" type="button" class="primary" disabled>Save changes</button>
+ </div>
+ <p id="status" role="status"></p>
+ <div id="list"></div>
+</div>
+<script>
+/*__DATA__*/
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const baseIds=new Set(['9','10','14','15','16','17','18','19','20','21','22','23','24','25','26','27','28','29','30','31','32','34','35','36','37','38','39','40','41','42','43','44','45','46','47','48','49','50','84','86','87','88','89','91','92']);
+let password=sessionStorage.getItem('milyenzo-admin')||'',stock={},edits={};
+async function api(body){
+ const response=await fetch('/api/admin-stock',{method:body?'POST':'GET',cache:'no-store',
+  headers:{Authorization:'Bearer '+password,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+ const payload=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error(payload.error||'Something went wrong.');
+ return payload.stock;
+}
+function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
+const value=field=>edits[field]??stock[field]??0;
+function draw(){
+ const query=$('search').value.trim().toLowerCase(),list=$('list');list.replaceChildren();
+ for(const [title,rows] of [['Color palettes',inventory.filter(r=>baseIds.has(r.id))],['Phrases and icons',inventory.filter(r=>!baseIds.has(r.id))]]){
+  const table=el('table');
+  for(const row of rows){
+   if(query&&!row.name.toLowerCase().includes(query))continue;
+   for(const [k,v] of row.variants.entries()){
+    const field=row.id+':'+k,tr=el('tr');
+    tr.classList.toggle('changed',field in edits);tr.classList.toggle('empty',!value(field));
+    const pic=el('td',undefined,'pic'),img=el('img');img.src=v.src;img.alt='';pic.append(img);
+    const name=el('td',undefined,'name');name.append(el('div',row.name),el('small',(v.label||(row.variants.length>1?'Size '+(k+1):''))+(v.label||row.variants.length>1?' · ':'')+v.w+' × '+v.h+' mm'));
+    const qty=el('td',undefined,'qty'),input=el('input');input.type='number';input.min=0;input.max=999;input.value=value(field);
+    const set=n=>{n=Math.max(0,Math.min(999,Math.round(n)||0));if(n===(stock[field]??0))delete edits[field];else edits[field]=n;draw();};
+    input.addEventListener('change',()=>set(+input.value));
+    const less=el('button','−'),more=el('button','+');less.type=more.type='button';
+    less.onclick=()=>set(value(field)-1);more.onclick=()=>set(value(field)+1);
+    qty.append(less,input,more);tr.append(pic,name,qty);table.append(tr);
+   }
+  }
+  if(table.children.length)list.append(el('h2',title),table);
+ }
+ const count=Object.keys(edits).length;
+ $('save').disabled=!count;$('save').textContent=count?'Save '+count+' change'+(count===1?'':'s'):'Save changes';
+ $('seed').hidden=Object.keys(stock).length>0;
+}
+async function open(){
+ try{stock=await api();edits={};sessionStorage.setItem('milyenzo-admin',password);$('login').hidden=true;$('panel').hidden=false;$('status').textContent='';draw();}
+ catch(error){sessionStorage.removeItem('milyenzo-admin');alert(error.message);}
+}
+$('login').onsubmit=e=>{e.preventDefault();password=$('password').value;open();};
+$('search').oninput=draw;
+$('save').onclick=async()=>{
+ $('save').disabled=true;$('status').textContent='Saving…';
+ try{stock=await api({set:edits});edits={};$('status').textContent='Saved.';}
+ catch(error){$('status').textContent=error.message;}
+ draw();
+};
+$('seed').onclick=()=>{
+ for(const row of inventory)for(const k of row.variants.keys())edits[row.id+':'+k]=1;
+ $('status').textContent='Every sticker is set to 1. Review and save.';draw();
+};
+if(password)open();
+</script>
+</body>
+</html>

@@ -381,3 +381,28 @@ dialog p.cart-addons{color:#634080;font-weight:600}
  .artist-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .artist-card[data-finish=taupe] .artist-preview{background:radial-gradient(ellipse at 45% 36%,#faf6f3,#e9e0da 94%)}
 }
+
+/* Guided steps */
+.steps{flex:none;display:flex;justify-content:center;gap:4px;padding:7px 10px;background:var(--paper);border-bottom:1px solid var(--line);z-index:3}
+.steps button{display:flex;align-items:center;gap:7px;border:0;background:transparent;border-radius:999px;padding:5px 13px 5px 6px;color:var(--mute);font-weight:620;font-size:13px}
+.steps button b{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#efe2fa;color:#623985;font-size:12px}
+.steps button:hover{background:#f6eefb}
+.steps button[aria-current=step]{background:var(--lilac);color:#4b2c6a}
+.steps button[aria-current=step] b{background:var(--violet);color:#fff}
+.steps button.done b{background:#bd9ed9;color:#fff}
+.tray #artist-toggle,.tray #color-toggle{display:none!important}
+body[data-screen=picks] .tray{display:none}
+.tumbler-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.artist-meta .artist-color .color-dot{display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-1px}
+.step-heading{flex-direction:column;align-items:center;text-align:center}
+.step-heading p{margin:4px 0 0;font-size:13px;color:var(--mute);max-width:520px}
+@media(min-width:651px){.step-heading{display:flex}}
+@media(max-width:650px){
+ .steps{justify-content:space-between;gap:0;padding:6px 6px}
+ .steps button{flex-direction:column;gap:2px;padding:4px 6px;font-size:11px;flex:1}
+ .tumbler-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .step-heading{min-height:0;padding:12px 2px 14px}
+ .step-heading h2{font-size:26px}
+}
+body[data-screen=picks] .canvas-toolbar{display:none}
+.artist-content{align-content:safe center}

@@ -12,10 +12,18 @@ The request form sends the visitor's email as Reply-To and waits for provider ac
 
 Photo processing uses the bundled ONNX Runtime Web and U²-Net weights. The browser processes photos on the device. Third-party notices are included in the generated HTML.
 
-## Orders with original photos
+## Orders on WhatsApp and shared stock
 
-Connect a private Vercel Blob store to the same Vercel environment. Use the integration’s OIDC configuration with `BLOB_STORE_ID`, or supply a scoped `BLOB_READ_WRITE_TOKEN`.
+Customers design a tumbler, see its price, and send the order. `POST /api/order` takes the stickers from shared stock, saves the order with a number, and returns a private link (`/api/order-view`) with the design previews and original photos. The customer then sends the prepared message to the studio on WhatsApp.
 
-The order endpoint stages original bytes and design previews in temporary private chunks and attaches them to one email. After the provider accepts the email, it attempts to delete the chunks. Unsent chunks have a one-day TTL. The checkout limits attachments to 24 MiB total to allow for email encoding. Photo stickers created in older drafts must be recreated if their original files were never stored.
+Before orders open:
 
-The public Lab has no image download actions. Browser screenshots and inspection cannot be prevented for an image displayed to a visitor.
+1. Set `whatsapp` (with country code) and the USD prices in `shop-config.json`. The app and the order API both read this file. Until `whatsapp` is set, orders are saved the same way and the customer sends them to @milyenzo_ in the Instagram chat; until prices are set, they show as “to be confirmed”.
+2. Keep the Vercel Blob store connected. Stock (`milyenzo-data/stock.json`), order numbers, orders and order files are kept there privately. If Upstash Redis is ever connected (`KV_REST_API_URL`, `KV_REST_API_TOKEN`), stock and orders move to it and stock is taken atomically; with the Blob store, two orders in the same instant could both take the last copy.
+3. Add `ADMIN_PASSWORD` in Vercel, then open `/admin.html` to load the stock. The first time, “Set every sticker to 1” gives a starting count to review and save.
+
+Run the API tests with `npm test`.
+
+## Before the shared store is connected
+
+Until `/api/stock` can reach a store, the Lab shows the stock in `stock.json` (one entry per sticker size, `"84:2": 3` is three large suns) and orders skip the API: the customer copies the order to the Instagram chat (or WhatsApp, once set) and shares or saves the design images and original photos to send in the same chat. These orders get no number and do not lower the stock, so update `stock.json` and redeploy when stickers sell or new sheets are printed. Once the Blob store and `ADMIN_PASSWORD` are set, the shared stock and numbered orders take over without code changes.

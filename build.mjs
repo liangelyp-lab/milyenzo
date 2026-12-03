@@ -8,6 +8,10 @@ const sources={
  CART:'cart.js',GALLERY_REQUEST:'gallery-request.js',APP:'app.js'
 };
 const sections=Object.fromEntries(await Promise.all(Object.entries(sources).map(async ([key,name])=>[key,await text(name)])));
+// Prices and the WhatsApp number are shared with the order API through shop-config.json.
+sections.DATA='const shopConfig='+JSON.stringify(JSON.parse(await text('shop-config.json')))+';\n'+sections.DATA;
+// stock.json is the studio's stock list, used until the shared stock store is connected.
+sections.DATA='const shopStock='+JSON.stringify(JSON.parse(await text('stock.json')))+';\n'+sections.DATA;
 sections.STYLE=(await text('editor.css')).replace('/*__FONT__*/',await base64('Mylienzo-Manuscrita.ttf'));
 sections.ORT_MODULE=(await text('vendor/ort.wasm.min.js')).split('//# sourceMappingURL=')[0];
 sections.ORT_WASM=await base64('vendor/ort-wasm-simd.wasm');
@@ -25,6 +29,7 @@ const html=template
 await mkdir(file('dist/'),{recursive:true});
 await Promise.all([
  writeFile(file('dist/index.html'),html),
+ writeFile(file('dist/admin.html'),(await text('admin.template')).replace('/*__DATA__*/',()=>sections.DATA)),
  cp(file('icons/'),file('dist/icons/'),{recursive:true}),
  cp(file('manifest.webmanifest'),file('dist/manifest.webmanifest')),
 ]);
