@@ -8,7 +8,7 @@ const instagram='https://www.instagram.com/milyenzo_/';
 const workshopNote='If stickers overlap or fall outside the usable area, we will adjust their placement in the studio. The finished tumbler may vary slightly from the preview.';
 const handwriting=getComputedStyle(document.documentElement).getPropertyValue('--hand').trim();
 const categoryLabels={'Íconos':'Icons',Frases:'Phrases',Formas:'Shapes'};
-const base={version:1,scaleRevision:3,cup:{top:94,bottom:67,height:181,color:'taupe'},palette:'',pack:null,calibration:1,anchor:'',items:[],custom:[],adjustments:{},dimensions:{},yaw:0};
+const base={version:1,scaleRevision:3,cup:{top:94,bottom:67,height:181,color:'taupe'},palette:'',calibration:1,anchor:'',items:[],custom:[],adjustments:{},dimensions:{},yaw:0};
 const clone=structuredClone;
 let state=clone(base), selected=null, view='3d', cat='Todas', history=[], pending=null, gesture=null, flatBox=null;
 let galleryOpen=false, colorOpen=false, lastStudioView='3d';
@@ -31,7 +31,6 @@ function parseProject(raw){
  for(const [k,min,max] of [['top',40,180],['bottom',32,180],['height',65,370]])v.cup[k]=validNumber(raw.cup?.[k],min,max)??base.cup[k];
  v.cup.color=Object.hasOwn(finish,raw.cup?.color)?raw.cup.color:base.cup.color;
  v.palette=typeof raw.palette==='string'&&paletteIndex.has(raw.palette)?raw.palette:'';
- v.pack=packs.includes(raw.pack)?raw.pack:null;
  v.calibration=validNumber(raw.calibration,.08,12)??1;
  v.anchor=typeof raw.anchor==='string'?raw.anchor.slice(0,100):'';
  if(raw.scaleRevision!==3&&(v.anchor||v.calibration!==1))v.calibration/=raw.scaleRevision===2?1.12:1.4;
@@ -176,7 +175,7 @@ const inPicker=()=>view==='artist'||view==='tumbler';
 function showPicker(){if(view==='tumbler')showTumblers();else if(view==='artist')showArtist();}
 function goStickers(){
  switchView(lastStudioView);
- if(!mobileLayout.matches||!state.pack)setGallery(true);
+ if(!mobileLayout.matches||!packStickers().length)setGallery(true);
 }
 function updateSteps(){
  const current=view==='tumbler'?1:view==='artist'?2:3;
@@ -294,8 +293,8 @@ function previewCandidate(row,slot){
  if(mobileLayout.matches)setGallery(false);
  controls();inspector();(view==='flat'?flat:modelCanvas).focus({preventScroll:true});showToast('Choose where to place '+row.name+'.');
 }
-// Sticker packs: the customer chooses how many phrases and icons (5, 8 or 10), marks them in
-// the gallery, and the Lab places them on the tumbler over the palette; they can be moved after.
+// Stickers: the customer marks up to maxStickers phrases and icons in the gallery, and the Lab
+// places them on the tumbler over the palette; they can be moved, shuffled or changed after.
 let picking=null;
 // Phrases and icons come in white or black ink: white reads on the taupe and black tumblers,
 // black on ivory and sage. The gallery shows the ink that suits the chosen tumbler.
@@ -316,20 +315,18 @@ const isPackSticker=row=>Boolean(row)&&inventoryIds.has(row.id)&&!isBase(row);
 const packStickers=(items=state.items)=>items.filter(p=>isPackSticker(itemsById.get(p.item)));
 function packRoom(row){
  if(!isPackSticker(row))return true;
- if(!state.pack){showToast('First choose how many stickers you want.');setGallery(true);return false;}
- if(packStickers().length>=state.pack){showToast('Your pack has '+state.pack+' stickers. Tap “Change stickers” to swap them.');setGallery(true);return false;}
+ if(packStickers().length>=maxStickers){showToast('Up to '+maxStickers+' stickers per tumbler. Remove one to add another.');return false;}
  return true;
 }
-function choosePack(n){
- const chosen=picking?picking.chosen:[...new Set(packStickers().map(p=>p.item))];
- picking={pack:n,chosen:chosen.slice(0,n)};
+function startPicking(){
+ picking={chosen:[...new Set(packStickers().map(p=>p.item))].slice(0,maxStickers)};
  gallery();
 }
 function toggleChosen(row){
  const at=picking.chosen.indexOf(row.id);
  if(at>=0)picking.chosen.splice(at,1);
- else if(picking.chosen.length<picking.pack)picking.chosen.push(row.id);
- else{showToast('You chose '+picking.pack+' already. Tap one to remove it, or pick a bigger pack.');return;}
+ else if(picking.chosen.length<maxStickers)picking.chosen.push(row.id);
+ else{showToast('Up to '+maxStickers+' stickers per tumbler. Tap one to remove it.');return;}
  gallery();
 }
 // Places pack stickers ([rowId, slot] pairs) at free spots over the palette, away from the handle
@@ -363,38 +360,33 @@ function scatterStickers(picks){
  }
 }
 function placeChosen(){
- const {pack,chosen}=picking;
+ const {chosen}=picking;
  remember();
  scatterStickers(chosen.map(id=>[id,null]));
- state.pack=pack;picking=null;selected=null;pending=null;
+ picking=null;selected=null;pending=null;
  if(inPicker())switchView(lastStudioView);
  if(mobileLayout.matches)setGallery(false);
  render(true);
- showToast(chosen.length+' stickers on your tumbler · drag to move them');
+ showToast(chosen.length+(chosen.length===1?' sticker':' stickers')+' on your tumbler · drag to move them');
 }
 function packBar(){
  const bar=$('pack-bar');bar.replaceChildren();
- const active=picking?.pack??state.pack;
- const chips=el('div',undefined,'pack-chips');chips.setAttribute('role','group');chips.setAttribute('aria-label','Stickers per tumbler');
- for(const n of packs){
-  const b=button(String(n),()=>choosePack(n),'pack-chip'+(n===active?' active':''));b.setAttribute('aria-label',n+' stickers');
-  b.setAttribute('aria-pressed',String(n===active));
-  const value=shopPrice('pack'+n);if(value!==null)b.append(el('small',money(value)));
-  chips.append(b);
- }
- bar.append(el('strong',picking||!state.pack?'How many stickers?':'Your sticker pack'),chips);
+ const placed=packStickers().length;
+ // With nothing placed yet, the gallery opens ready to mark stickers.
+ if(!picking&&!placed)picking={chosen:[]};
  const actions=el('div',undefined,'pack-actions');
  if(picking){
-  const left=picking.pack-picking.chosen.length;
-  const place=button('Place on tumbler',placeChosen,'primary');place.disabled=left>0;
-  if(state.pack)actions.append(button('Cancel',()=>{picking=null;gallery();}));
+  const n=picking.chosen.length;
+  const place=button('Place on tumbler',placeChosen,'primary');place.disabled=!n;
+  if(placed)actions.append(button('Cancel',()=>{picking=null;gallery();}));
   actions.append(place);
-  bar.append(el('p',left?'Tap '+left+' more '+(left===1?'sticker':'stickers')+' below · '+picking.chosen.length+' of '+picking.pack+' chosen':'All '+picking.pack+' chosen · place them on your tumbler','pack-status'),actions);
- }else if(state.pack){
-  const count=packStickers().length;
-  actions.append(button('Change stickers',()=>choosePack(state.pack)));
-  bar.append(el('p',count+' of '+state.pack+' on your tumbler'+(count<state.pack?' · tap a sticker to add it':''),'pack-status'),actions);
- }else bar.append(el('p','Choose a pack, then pick the stickers you like.','pack-status'));
+  bar.append(el('strong','Choose up to '+maxStickers+' stickers'),actions,
+   el('p',n?n+' of '+maxStickers+' chosen':'Tap the stickers you like below.','pack-status'));
+ }else{
+  actions.append(button('Change stickers',startPicking));
+  bar.append(el('strong',placed+(placed===1?' sticker':' stickers')+' on your tumbler'),actions,
+   el('p',placed<maxStickers?'Up to '+maxStickers+' · tap a sticker to add it':'That is the most per tumbler','pack-status'));
+ }
  bar.classList.toggle('picking',Boolean(picking));
 }
 function gallery(){
@@ -416,7 +408,6 @@ function gallery(){
   add.draggable=!picking&&!!unused.length;
   add.addEventListener('click',()=>{
    if(picking)toggleChosen(row);
-   else if(!state.pack)choosePack(packs[0]);
    else previewCandidate(row,unused[0]);
   });
   add.addEventListener('dragstart',e=>{
@@ -1130,7 +1121,7 @@ function showArtist(){
 }
 function clearLayout(){
  if(state.items.length)remember();
- state.items=[];state.palette='';state.pack=null;picking=null;selected=null;pending=null;state.yaw=0;
+ state.items=[];state.palette='';picking=null;selected=null;pending=null;state.yaw=0;
  render(true);switchView('tumbler');showToast('Start by choosing your tumbler');
 }
 $('undo').onclick=()=>{
@@ -1144,7 +1135,7 @@ $('artist-open').onclick=()=>{
  const pick=artistPicks.get(selectedArtistColor);
  if(!pick)return;
  applySuggestion(state.cup.color,pick.styleIndex,pick.items);
- if(!mobileLayout.matches||!state.pack)setGallery(true);
+ if(!mobileLayout.matches||!packStickers().length)setGallery(true);
 };
 $('artist-shuffle').prepend($('shuffle').querySelector('svg').cloneNode(true));
 $('tumbler-next').onclick=()=>switchView('artist');

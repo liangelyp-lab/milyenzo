@@ -2,7 +2,7 @@
 // Receives a tumbler order: design previews and original photos arrive first in chunks (PUT),
 // then the order itself (POST) takes the stickers from shared stock and gets an order number.
 const crypto=require('node:crypto');
-const {reply,readBytes,readJson,sameOrigin,openStore,linePrice,stockField,addonKinds,config}=require('../lib/shop.cjs');
+const {reply,readBytes,readJson,sameOrigin,openStore,linePrice,stockField,addonKinds}=require('../lib/shop.cjs');
 
 const chunkBytes=3*1024*1024;
 const maxOrderBytes=24*1024*1024;
@@ -38,8 +38,7 @@ function cleanLine(line){
   if(!addonKinds.includes(kind)||!Number.isInteger(count)||count<0||count>20)return null;
   if(count)addons[kind]=count;
  }
- const packs=Array.isArray(config.packs)?config.packs:[];
- if(line.pack!=null&&!packs.includes(line.pack))return null;
+ if(line.pack!=null&&!(Number.isInteger(line.pack)&&line.pack>=0&&line.pack<=60))return null;
  return {color:line.color,palette,title,qty:line.qty,pack:line.pack??null,pieces,names,addons};
 }
 function orderLink(req,number,token){
@@ -107,7 +106,7 @@ function createHandler({env=process.env,store,storage}={}){
     const names=short.map(field=>lines.find(line=>line.names[field])?.names[field]||field);
     return reply(res,409,{error:'Some stickers just ran out: '+names.join(', ')+'. Remove them and send the order again.',short});
    }
-   const prices=lines.map(line=>linePrice(line.addons,line.pack));
+   const prices=lines.map(line=>linePrice(line.addons));
    const total=prices.includes(null)?null:Math.round(lines.reduce((sum,line,i)=>sum+prices[i]*line.qty,0)*100)/100;
    const number=await db.nextNumber(),token=crypto.randomBytes(18).toString('base64url');
    const saved={number,token,uploadId:id,createdAt:new Date().toISOString(),name,phone,note,

@@ -1,12 +1,9 @@
 {
  "currency": "USD",
  "whatsapp": "",
- "packs": [5, 8, 10],
+ "maxStickers": 10,
  "prices": {
   "tumbler": null,
-  "pack5": null,
-  "pack8": null,
-  "pack10": null,
   "illustration": null,
   "strip": null,
   "polaroid": null

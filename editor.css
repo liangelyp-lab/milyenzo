@@ -407,14 +407,8 @@ body[data-screen=picks] .canvas-toolbar{display:none}
 .pack-bar{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:7px 10px;padding:10px 12px;border-top:1px solid var(--line);background:#fbf7ff}
 .pack-bar.picking{background:#f6effc;box-shadow:inset 0 3px 0 #7a4ea3}
 .pack-bar>strong{font-size:13px;line-height:1.2}
-.pack-chips{display:flex;gap:5px}
-.pack-chip{flex:1;min-width:0;display:grid;gap:1px;justify-items:center;padding:6px 4px;border:1px solid var(--line);border-radius:9px;background:#fff;font-weight:650;font-size:12px;white-space:nowrap}
-.pack-chip small{font-weight:500;color:var(--mute);font-size:11px}
-.pack-bar .pack-chip.active,.pack-bar .pack-chip.active:hover{background:#5e3a83;border-color:#5e3a83;color:#fff}
-.pack-chip.active small{color:#eadff6}
-.pack-status{margin:0;font-size:12px;color:var(--mute);grid-column:1}
-.pack-bar>.pack-status:last-child{grid-column:1/-1}
-.pack-actions{display:flex;gap:6px;justify-content:flex-end;grid-column:2}
+.pack-status{margin:0;font-size:12px;color:var(--mute);grid-column:1;grid-row:2}
+.pack-actions{display:flex;gap:6px;justify-content:flex-end;grid-column:2;grid-row:1/3}
 .pack-actions button{padding:6px 12px;white-space:nowrap}
 .lib-body .gallery-request{margin:12px -11px -12px;border-top:1px solid var(--line)}
 /* Short desktop screens: smaller cards so at least two rows fit beside the pack bar. */
@@ -429,7 +423,6 @@ body[data-screen=picks] .canvas-toolbar{display:none}
 @media(min-width:1180px){.library{bottom:13px;z-index:4}}
 @media(min-width:701px){
  .library{width:min(408px,calc(100% - 36px));top:56px}
- .pack-chip{font-size:14px;padding:6px 4px}
  .lib-head{padding:10px 12px 6px}
  .lib-head p{margin:2px 0 8px}
  .filter{margin-top:7px}

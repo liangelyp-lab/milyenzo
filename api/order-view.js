@@ -15,7 +15,7 @@ function page(order,query){
   const pieces=Object.entries(line.pieces).map(([field,count])=>'<li>'+escape(line.names[field]||field)+(count>1?' × '+count:'')+'</li>').join('');
   const addons=Object.entries(line.addons).map(([kind,count])=>escape(count+' × '+(addonNames[kind]||kind))).join(' · ');
   return '<section><h2>Design '+(i+1)+' · '+escape(colorNames[line.color]||line.color)+(line.title?' · '+escape(line.title):'')+'</h2>'+
-   '<p>'+line.qty+' '+(line.qty===1?'tumbler':'tumblers')+(line.pack?' · '+line.pack+'-sticker pack':'')+' · '+money(line.unitPrice)+' each'+(addons?' · '+addons:'')+'</p>'+
+   '<p>'+line.qty+' '+(line.qty===1?'tumbler':'tumblers')+(line.pack?' · '+line.pack+' stickers':'')+' · '+money(line.unitPrice)+' each'+(addons?' · '+addons:'')+'</p>'+
    (pieces?'<details><summary>Stickers from stock</summary><ul>'+pieces+'</ul></details>':'')+'</section>';
  }).join('');
  const files=order.files.map((file,i)=>/\.jpg$/i.test(file.name)&&/preview/i.test(file.name)
