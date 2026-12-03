@@ -336,6 +336,7 @@ function scatterStickers(picks){
  state.items=keep;
  const occupied=[{u:WRAP_SEAM,v:.5,hu:.07,hv:.5},...keep.filter(p=>!p.base).map(p=>footprint(p))];
  const front=mod(WRAP_SEAM+.5,1);
+ const anchors=randomized(keep.filter(p=>p.base&&(()=>{const a=actual(p);return a.w*a.h>=1400;})()).map(p=>({u:p.u,v:p.v,used:false})));
  // Larger stickers go first so the small ones fill the gaps.
  const area=([id])=>{const v=itemsById.get(id)?.variants[0];return v?v.w*v.h:0;};
  for(const [i,[id,wanted]] of randomized(picks).sort((a,b)=>area(b)-area(a)).entries()){
@@ -344,7 +345,18 @@ function scatterStickers(picks){
   // Near the front first, then anywhere around the tumbler except the handle; if nothing is
   // free, the spot that overlaps least.
   let best=null,fewest=Infinity;
-  for(let n=0;n<240;n++){
+  // Phrases first try to sit on a large stroke or blot of the palette, as on Mily's tumblers.
+  if(row.category==='Frases'){
+   for(const anchor of anchors){
+    if(anchor.used)continue;
+    const p={id:uid(),item:row.id,slot,u:mod(anchor.u+(Math.random()-.5)*.02,1),v:anchor.v+(Math.random()-.5)*.03,rot:Math.round((Math.random()*2-1)*6)};
+    fitPiece(p);
+    const box=footprint(p);
+    if(box.v-box.hv<.038||box.v+box.hv>.959||occupied.some(other=>overlaps(box,other,.006)))continue;
+    anchor.used=true;best=[p,box];fewest=0;break;
+   }
+  }
+  for(let n=0;n<240&&fewest>0;n++){
    const reach=n<60?.3:.42;
    const p={id:uid(),item:row.id,slot,u:mod(front+(n?(Math.random()*2-1)*reach:(i-(picks.length-1)/2)*.12+(Math.random()-.5)*.06),1),
     v:n?.12+Math.random()*.76:.3+(i%3)*.2+(Math.random()-.5)*.08,rot:Math.round((Math.random()*2-1)*8)};
@@ -874,12 +886,13 @@ function suggestLayout(color,styleIndex,random=Math.random){
    }
   }
  }
- // Large strokes first, then the color shapes, then the small accents that tie the palette together.
+ // Modeled on Mily's finished tumblers: about nine color pieces around the whole wrap. A few
+ // large strokes and blots alternate top and bottom (phrases sit on them), a few mid-size shapes,
+ // and a handful of hearts, stars and spirals big enough to read; no confetti of tiny accents.
  for(const [u,v] of [[-.093,.765],[.405,.815],[.72,.155],[.2,.2]])place(style.sweep,u,v,.11,.135,25);
- for(const [u,v] of [[.02,.53],[.51,.58],[.26,.39],[.75,.71],[.0,.22],[.5,.27]])place(style.shapes,u,v,.13,.12,29);
- for(const [u,v] of [[.114,.116],[.11,.396],[-.11,.553],[.012,.876],[.138,.896],[.3,.129],[.356,.349],[.285,.851],[.418,.474],[.499,.12],[.57,.475],[.676,.595],[.72,.835],[.795,.38],[.91,.265]]){
-  place(style.small,u,v,.11,.12,27);
- }
+ for(const [u,v] of [[.02,.53],[.51,.58],[.75,.71]])place(style.shapes,u,v,.13,.12,29);
+ const readable=style.small.filter(id=>{const v=itemsById.get(String(id))?.variants.at(-1);return v&&Math.max(v.w,v.h)>=14;});
+ for(const [u,v] of [[.3,.4],[.88,.36],[.6,.3]])place(readable.length>=2?readable:style.small,u,v,.12,.14,27);
  return result;
 }
 function applySuggestion(color,index,items){
