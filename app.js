@@ -362,12 +362,12 @@ function packBar(){
  const active=picking?.pack??state.pack;
  const chips=el('div',undefined,'pack-chips');chips.setAttribute('role','group');chips.setAttribute('aria-label','Stickers per tumbler');
  for(const n of packs){
-  const b=button(n+' stickers',()=>choosePack(n),'pack-chip'+(n===active?' active':''));
+  const b=button(String(n),()=>choosePack(n),'pack-chip'+(n===active?' active':''));b.setAttribute('aria-label',n+' stickers');
   b.setAttribute('aria-pressed',String(n===active));
   const value=shopPrice('pack'+n);if(value!==null)b.append(el('small',money(value)));
   chips.append(b);
  }
- bar.append(el('strong',picking||!state.pack?'How many stickers do you want?':'Your sticker pack'),chips);
+ bar.append(el('strong',picking||!state.pack?'How many stickers?':'Your sticker pack'),chips);
  const actions=el('div',undefined,'pack-actions');
  if(picking){
   const left=picking.pack-picking.chosen.length;

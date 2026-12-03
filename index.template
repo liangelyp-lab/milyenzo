@@ -77,9 +77,10 @@
  </section>
 </section>
 <aside class="library" id="gallery-panel" aria-label="Sticker gallery" hidden>
- <div class="lib-head"><div class="lib-title"><h2 id="gallery-heading" tabindex="-1">Gallery</h2><button id="gallery-close" class="gallery-close" type="button" title="Close gallery" aria-label="Close gallery">×</button></div><div id="pack-bar" class="pack-bar"></div><p id="stock-summary"></p><input type="search" id="search" class="lib-input" placeholder="Search stickers" aria-label="Search stickers"><div id="filter" class="filter" role="group" aria-label="Filter by category"><button data-cat="Todas" class="active">All</button><button data-cat="Frases">Phrases</button><button data-cat="Íconos">Icons</button></div></div>
- <div class="lib-body"><div class="cards" id="cards"></div><p id="empty" class="empty" hidden>No matching stickers.</p></div>
- <div class="lib-foot gallery-request"><span>Can’t find what you’re looking for?</span><button id="gallery-request" type="button" aria-haspopup="dialog">Leave a request</button></div>
+ <div class="lib-head"><div class="lib-title"><h2 id="gallery-heading" tabindex="-1">Gallery</h2><button id="gallery-close" class="gallery-close" type="button" title="Close gallery" aria-label="Close gallery">×</button></div><p id="stock-summary"></p><input type="search" id="search" class="lib-input" placeholder="Search stickers" aria-label="Search stickers"><div id="filter" class="filter" role="group" aria-label="Filter by category"><button data-cat="Todas" class="active">All</button><button data-cat="Frases">Phrases</button><button data-cat="Íconos">Icons</button></div></div>
+ <div class="lib-body"><div class="cards" id="cards"></div><p id="empty" class="empty" hidden>No matching stickers.</p>
+  <div class="lib-foot gallery-request"><span>Can’t find what you’re looking for?</span><button id="gallery-request" type="button" aria-haspopup="dialog">Leave a request</button></div></div>
+ <div id="pack-bar" class="pack-bar"></div>
 </aside>
 </main>
 <template id="artist-heart-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 8.6c0 4.1-5.4 7.8-8.9 10.4-3.5-2.6-8.9-6.3-8.9-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.9 1.6Z"/></svg></template>
