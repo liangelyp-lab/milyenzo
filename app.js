@@ -8,7 +8,7 @@ const instagram='https://www.instagram.com/milyenzo_/';
 const workshopNote='If stickers overlap or fall outside the usable area, we will adjust their placement in the studio. The finished tumbler may vary slightly from the preview.';
 const handwriting=getComputedStyle(document.documentElement).getPropertyValue('--hand').trim();
 const categoryLabels={'Íconos':'Icons',Frases:'Phrases',Formas:'Shapes'};
-const base={version:1,scaleRevision:3,cup:{top:94,bottom:67,height:181,color:'taupe'},calibration:1,anchor:'',items:[],custom:[],adjustments:{},dimensions:{},yaw:0};
+const base={version:1,scaleRevision:3,cup:{top:94,bottom:67,height:181,color:'taupe'},palette:'',calibration:1,anchor:'',items:[],custom:[],adjustments:{},dimensions:{},yaw:0};
 const clone=structuredClone;
 let state=clone(base), selected=null, view='3d', cat='Todas', history=[], pending=null, gesture=null, flatBox=null;
 let galleryOpen=false, colorOpen=false, lastStudioView='3d', colorFilter='';
@@ -30,6 +30,7 @@ function parseProject(raw){
  const v=clone(base);
  for(const [k,min,max] of [['top',40,180],['bottom',32,180],['height',65,370]])v.cup[k]=validNumber(raw.cup?.[k],min,max)??base.cup[k];
  v.cup.color=Object.hasOwn(finish,raw.cup?.color)?raw.cup.color:base.cup.color;
+ v.palette=typeof raw.palette==='string'&&paletteIndex.has(raw.palette)?raw.palette:'';
  v.calibration=validNumber(raw.calibration,.08,12)??1;
  v.anchor=typeof raw.anchor==='string'?raw.anchor.slice(0,100):'';
  if(raw.scaleRevision!==3&&(v.anchor||v.calibration!==1))v.calibration/=raw.scaleRevision===2?1.12:1.4;
@@ -65,7 +66,7 @@ function parseProject(raw){
   if(u===null||y===null||rot===null)return [];
   used.add(p.slot);totals.set(p.item,(totals.get(p.item)||0)+1);
   const id=typeof p.id==='string'&&!usedPlacements.has(p.id)?p.id:uid();usedPlacements.add(id);
-  return [{id,item:p.item,slot:p.slot,u,v:y,rot:mod(rot+180,360)-180}];
+  return [{id,item:p.item,slot:p.slot,u,v:y,rot:mod(rot+180,360)-180,...(p.base===true&&isBase(row)?{base:true}:{})}];
  });
  return v;
 }
@@ -227,6 +228,7 @@ function gallery(){
  const query=normalize($('search').value.trim()),list=$('cards');list.replaceChildren();
  let total=0,free=0;
  for(const row of itemsById.values()){
+  if(isBase(row))continue;
   const max=qty(row),unused=available(row);total+=max;free+=unused.length;
   const families=stickerColors.get(row.id)||[];
   if((cat!=='Todas'&&cat!==row.category)||(colorFilter&&!families.includes(colorFilter))||!normalize(row.name).includes(query))continue;
@@ -249,7 +251,7 @@ function gallery(){
   const info=button('···',()=>detail(row.id),'info');info.setAttribute('aria-label','See sizes and quantity for '+row.name);
   card.append(add,count,info);list.append(card);
  }
- $('stock-summary').textContent=free+' of '+total+' in stock · '+itemsById.size+' designs';
+ $('stock-summary').textContent=free+' of '+total+' in stock · '+[...itemsById.values()].filter(row=>!isBase(row)).length+' phrases and icons';
  $('empty').hidden=list.children.length!==0;
 }
 function sizeSummary(row){
@@ -266,7 +268,9 @@ function colorFilters(){
  const all=button('All colors',()=>{colorFilter='';colorFilters();gallery();});
  all.setAttribute('aria-pressed',String(!colorFilter));if(!colorFilter)all.classList.add('active');
  box.replaceChildren(all);
+ const present=new Set(inventory.filter(row=>!isBase(row)).flatMap(row=>stickerColors.get(row.id)||[]));
  for(const [family,info] of Object.entries(colorFamilies)){
+  if(!present.has(family))continue;
   const b=button('',()=>{colorFilter=colorFilter===family?'':family;colorFilters();gallery();},'color-chip');
   const dot=el('i');dot.style.background=info.css;b.append(dot,el('span',info.name));
   b.setAttribute('aria-pressed',String(colorFilter===family));if(colorFilter===family)b.classList.add('active');
@@ -367,6 +371,7 @@ function pointer(e){
 }
 function findPlacement(loc){
  for(const p of [...state.items].reverse()){
+  if(p.base)continue;
   const a=actual(p),angle=rad(p.rot);
   const x=(mod(loc.u-p.u+.5,1)-.5)*TAU*cupRadius(state.cup,loc.v),y=(loc.v-p.v)*state.cup.height;
   const rx=x*Math.cos(angle)+y*Math.sin(angle),ry=-x*Math.sin(angle)+y*Math.cos(angle);
@@ -515,7 +520,7 @@ function detail(id){
 }
 function productDetails(){
  const box=el('div');
- box.append(el('p','Insulated tumbler with a handle, lid, and straw. Start with an artist-designed arrangement or build your own design with stickers, lettering, and photo add-ons.'));
+ box.append(el('p','Insulated tumbler with a handle, lid, and straw. Start with a color palette, then add phrases, icons, lettering, and photo add-ons on top.'));
  const specs=el('dl',undefined,'product-specs');
  for(const [label,value] of [
   ['Reference model','BrüMate Era 30 oz'],
@@ -630,47 +635,27 @@ function removeUneditedExample(){
  });
  if(unchanged)state.items=[];
 }
-// Artist's picks: each one is built from a single sticker color palette and shown on the tumbler finish that suits it.
+// Color palettes: fixed combos of strokes, drops, hearts and shapes that go together.
+// They form the base of every tumbler; phrases and icons from the gallery go on top.
+const baseIds=new Set([9,10,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,84,86,87,88,89,91,92].map(String));
+const isBase=row=>Boolean(row)&&baseIds.has(row.id);
 const styles=[
- {
-  id:'pastel',title:'Pastel Dream',cup:'white',colors:['mint','lilac','pink','yellow','blue'],
-  hero:{dark:[1,77,7],light:[3,4,80]},
-  echo:{dark:[78,7,53,55],light:[8,11,85,13,67]},
-  sweep:[26,87,20,27],shapes:[22,24,25,21,10,44,23],small:[18,15,16,42,89,91,29,19,39,43],
-  icons:{dark:[79,62,59,90],light:[6,61,60,58,64]},
- },
- {
-  id:'citrus',title:'Sunny Citrus',cup:'sage',colors:['yellow','peach'],
-  hero:{dark:[1,77,7],light:[80,3,4]},
-  echo:{dark:[78,7,53],light:[11,8,85]},
-  sweep:[35,87,14,34],shapes:[9,21,28,14],small:[84,19,15,29,31,36,41,92,40],
-  icons:{dark:[62,59,90,79],light:[58,60,6,61]},
- },
- {
-  id:'berry',title:'Berry Bloom',cup:'taupe',colors:['berry','pink','lilac'],
-  hero:{dark:[2,68,77],light:[76,67,69]},
-  echo:{dark:[78,7,55,56],light:[85,8,54,57]},
-  sweep:[86,30,88,26],shapes:[48,10,24,25,46],small:[37,17,47,49,38,39,43,89,18,91,5],
-  icons:{dark:[79,62,63,73],light:[6,61,64,74]},
- },
- {
-  id:'ocean',title:'Ocean Breeze',cup:'black',colors:['blue','mint','lilac'],
-  hero:{dark:[1,75,53],light:[83,4,52]},
-  echo:{dark:[7,70,78],light:[8,11,85]},
-  sweep:[50,20,27],shapes:[44,22,23,45,25],small:[42,49,91,32,19,16,29],
-  icons:{dark:[62,82,72,90,79],light:[61,60,58,6]},
- },
- {
-  id:'mono',title:'Black & White',cup:'sage',colors:['black','white'],
-  hero:{dark:[4,3,52,1],light:[4,3,52,1]},
-  echo:{dark:[8,85,7,78,13],light:[8,85,7,78,13]},
-  sweep:[],shapes:[],small:[6,79],
-  icons:{dark:[58,59,60,90,61,62,72,73,74,63,64],light:[58,59,60,90,61,62,72,73,74,63,64]},
- },
+ {id:'pastel',title:'Pastel Dream',cup:'white',colors:['mint','lilac','pink','yellow','blue'],
+  sweep:[26,87,20,27],shapes:[22,24,25,21,10,44,23],small:[18,15,16,42,89,91,29,19,39,43]},
+ {id:'citrus',title:'Sunny Citrus',cup:'sage',colors:['yellow','peach'],
+  sweep:[35,87,14,34],shapes:[9,21,28],small:[84,19,15,29,31,36,41,92,40]},
+ {id:'berry',title:'Berry Bloom',cup:'taupe',colors:['berry','pink','lilac'],
+  sweep:[86,30,88,26],shapes:[48,10,24,25,46],small:[37,17,47,49,38,39,43,89,18,91]},
+ {id:'ocean',title:'Ocean Breeze',cup:'black',colors:['blue','mint','lilac'],
+  sweep:[50,20,27],shapes:[44,22,23,45,25],small:[42,49,91,32,19,16,29]},
+ {id:'sunset',title:'Sunset',cup:'taupe',colors:['peach','pink','lilac'],
+  sweep:[14,26],shapes:[9,10,24,25],small:[36,41,92,38,47,15,18,89]},
+ {id:'none',title:'No palette',cup:'white',colors:[],sweep:[],shapes:[],small:[]},
 ];
 const paletteIndex=new Map(styles.map((style,i)=>[style.id,i]));
 const cupOf=key=>styles[paletteIndex.get(key)].cup;
 const titleOf=key=>styles[paletteIndex.get(key)].title;
+const paletteLabel=key=>paletteIndex.has(key)&&key!=='none'?titleOf(key)+' palette':'';
 // Color families of the stickers in stock, shown and filterable in the gallery.
 const colorFamilies={
  yellow:{name:'Yellow',css:'#f4d65e'},peach:{name:'Peach',css:'#f6a77c'},red:{name:'Red',css:'#d9564f'},
@@ -709,7 +694,8 @@ function overlaps(a,b,pad=.010){
 }
 function suggestLayout(color,styleIndex,random=Math.random){
  const result=[],cup={...state.cup,color};
- const style=styles[styleIndex], contrast=color==='white'||color==='sage'?'light':'dark';
+ const style=styles[styleIndex];
+ const taken=new Set(state.items.filter(p=>!p.base).map(p=>p.slot));
  const used=new Set(),occupied=[
   {u:WRAP_SEAM,v:.156,hu:.023,hv:.045},
   {u:WRAP_SEAM,v:.680,hu:.023,hv:.045}
@@ -718,47 +704,41 @@ function suggestLayout(color,styleIndex,random=Math.random){
  function place(ids,u,v,spreadU,spreadV,tilt=10){
   for(const id of randomized(ids,random)){
    const row=itemsById.get(String(id));
-   if(!row||used.has(row.id))continue;
-   const slot=slots(row)[0];if(!slot)continue;
+   if(!isBase(row)||used.has(row.id))continue;
+   const slot=slots(row).find(x=>!taken.has(x));if(!slot)continue;
    for(let n=0;n<25;n++){
     const ru=n?(random()*2-1)*spreadU:0,rv=n?(random()*2-1)*spreadV:0;
-    const p={id:uid(),item:row.id,slot,u:mod(turn*u+ru,1),v:v+rv,rot:Math.round((random()*2-1)*tilt)};
+    const p={id:uid(),item:row.id,slot,u:mod(turn*u+ru,1),v:v+rv,rot:Math.round((random()*2-1)*tilt),base:true};
     const box=footprint(p,cup);
     if(box.v-box.hv<.038||box.v+box.hv>.959||box.hu>.20||occupied.some(other=>overlaps(box,other)))continue;
     result.push(p);occupied.push(box);used.add(row.id);return;
    }
   }
  }
- // Compose each face around a phrase, then balance the large strokes and small accents.
- place(style.hero[contrast],.011,.222,.05,.05,6);
- place(style.echo[contrast],.492,.267,.054,.12,8);
- for(const [u,v] of [[.02,.53],[.51,.58],[.26,.39],[.75,.71]])place(style.shapes,u,v,.13,.12,29);
- for(const [u,v] of [[-.093,.765],[.405,.815],[.72,.155]])place(style.sweep,u,v,.11,.135,25);
- for(const [u,v] of [[-.135,.345],[.127,.72],[.555,.81],[.635,.367],[.324,.59],[.885,.134]])place(style.icons[contrast],u,v,.14,.18,17);
+ // Large strokes first, then the color shapes, then the small accents that tie the palette together.
+ for(const [u,v] of [[-.093,.765],[.405,.815],[.72,.155],[.2,.2]])place(style.sweep,u,v,.11,.135,25);
+ for(const [u,v] of [[.02,.53],[.51,.58],[.26,.39],[.75,.71],[.0,.22],[.5,.27]])place(style.shapes,u,v,.13,.12,29);
  for(const [u,v] of [[.114,.116],[.11,.396],[-.11,.553],[.012,.876],[.138,.896],[.3,.129],[.356,.349],[.285,.851],[.418,.474],[.499,.12],[.57,.475],[.676,.595],[.72,.835],[.795,.38],[.91,.265]]){
   place(style.small,u,v,.11,.12,27);
- }
- if(result.length===0){
-  const fallback=[...itemsById.values()].map(i=>i.id);
-  place(fallback,0,.5,.08,.12);
  }
  return result;
 }
 function applySuggestion(color,index,items){
- if(!items.length){showToast('No stickers available to shuffle.');return;}
+ const palette=styles[index];
  remember();
- state.cup.color=color;
- state.items=clone(items);
+ state.cup.color=color;state.palette=palette.id;
+ // The palette sits behind; phrases and icons the customer already placed stay on top.
+ state.items=[...clone(items),...state.items.filter(p=>!p.base)];
  selected=null;pending=null;state.yaw=0;
  if(view==='artist')switchView('3d');
  render(true);
- showToast(styles[index].title+' · '+items.length+' stickers');
+ showToast(palette.id==='none'?'Plain tumbler · add phrases and icons from the Gallery':palette.title+' · '+items.length+' color pieces');
 }
 function shuffleLayout(){
- const styleIndex=randomized(styles.map((_,i)=>i).filter(i=>i!==recentStyle))[0];
- recentStyle=styleIndex;
- const color=state.cup.color;
- applySuggestion(color,styleIndex,suggestLayout(color,styleIndex));
+ const key=state.palette;
+ if(!paletteIndex.has(key)||key==='none'){showToast('Choose a color palette first.');switchView('artist');return;}
+ const index=paletteIndex.get(key);
+ applySuggestion(state.cup.color,index,suggestLayout(state.cup.color,index));
 }
 const artistPicks=new Map();
 const artistCards=new Map();
@@ -884,8 +864,8 @@ function selectArtist(color){
  }
  const open=$('artist-open'),shuffle=$('artist-shuffle');
  $('artist-action-bar').hidden=false;
- open.disabled=!artistPicks.get(color)?.items.length;
- open.setAttribute('aria-label','Open the '+titleOf(color)+' design in Studio');
+ open.disabled=!artistPicks.has(color);
+ open.setAttribute('aria-label','Use '+titleOf(color)+' on your tumbler');
  shuffle.setAttribute('aria-label','Shuffle the '+titleOf(color)+' design');
 }
 function mixArtist(key,first=false){
@@ -894,8 +874,7 @@ function mixArtist(key,first=false){
  const pick={styleIndex,items:suggestLayout(cup,styleIndex,finder),camera:{yaw:9}};
  artistPicks.set(key,pick);
  const card=artistCards.get(key);
- card.style.textContent=finish[cup].name+' tumbler · '+pick.items.length+' stickers';
- if(key===selectedArtistColor)$('artist-open').disabled=!pick.items.length;
+ card.style.textContent=key==='none'?'Plain '+finish[cup].name.toLowerCase()+' tumbler · add your own phrases and icons':'Suggested tumbler: '+finish[cup].name+' · '+pick.items.length+' pieces';
  card.canvas.setAttribute('aria-label',titleOf(key)+' palette, '+finish[cup].name.toLowerCase()+' tumbler · Drag sideways or use the arrows to rotate');
  previewArtist(key,pick);
 }
@@ -935,8 +914,8 @@ function showArtist(){
 }
 function clearLayout(){
  if(state.items.length)remember();
- state.items=[];selected=null;pending=null;state.yaw=0;
- render(true);switchView('3d');showToast('Blank tumbler');
+ state.items=[];state.palette='';selected=null;pending=null;state.yaw=0;
+ render(true);switchView('artist');showToast('Start by choosing a color palette');
 }
 $('undo').onclick=()=>{
  if(!history.length)return;
@@ -947,7 +926,7 @@ $('new').onclick=clearLayout;
 $('shuffle').onclick=shuffleLayout;$('gallery-request').onclick=openGalleryRequest;
 $('artist-open').onclick=()=>{
  const pick=artistPicks.get(selectedArtistColor);
- if(pick?.items.length)applySuggestion(cupOf(selectedArtistColor),pick.styleIndex,pick.items);
+ if(pick)applySuggestion(cupOf(selectedArtistColor),pick.styleIndex,pick.items);
 };
 $('artist-shuffle').prepend($('shuffle').querySelector('svg').cloneNode(true));
 $('artist-shuffle').onclick=()=>{if(selectedArtistColor)mixArtist(selectedArtistColor);};
