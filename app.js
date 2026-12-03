@@ -11,7 +11,7 @@ const categoryLabels={'Íconos':'Icons',Frases:'Phrases',Formas:'Shapes'};
 const base={version:1,scaleRevision:3,cup:{top:94,bottom:67,height:181,color:'taupe'},calibration:1,anchor:'',items:[],custom:[],adjustments:{},dimensions:{},yaw:0};
 const clone=structuredClone;
 let state=clone(base), selected=null, view='3d', cat='Todas', history=[], pending=null, gesture=null, flatBox=null;
-let galleryOpen=false, colorOpen=false, lastStudioView='3d';
+let galleryOpen=false, colorOpen=false, lastStudioView='3d', colorFilter='';
 const mobileLayout=matchMedia('(max-width: 700px)');
 const touches=new Map();
 let orbit=null, orbitUsed=false;
@@ -228,7 +228,8 @@ function gallery(){
  let total=0,free=0;
  for(const row of itemsById.values()){
   const max=qty(row),unused=available(row);total+=max;free+=unused.length;
-  if((cat!=='Todas'&&cat!==row.category)||!normalize(row.name).includes(query))continue;
+  const families=stickerColors.get(row.id)||[];
+  if((cat!=='Todas'&&cat!==row.category)||(colorFilter&&!families.includes(colorFilter))||!normalize(row.name).includes(query))continue;
   const sample=actualSlot(row,unused[0]||row.id+':0');
   const card=el('article',undefined,'card'+(unused.length?'':' spent'));
   const add=el('button',undefined,'add');add.type='button';add.disabled=!unused.length;
@@ -241,14 +242,36 @@ function gallery(){
   });
   const img=el('img');img.src=sample.v.src;img.alt='';img.draggable=false;img.loading='lazy';
   const art=el('div',undefined,'art');art.append(img);
-  const desc=el('div',undefined,'desc');desc.append(el('strong',row.name),el('small',mm(sample.w)+' × '+mm(sample.h)+' mm'));
+  const desc=el('div',undefined,'desc');desc.append(el('strong',row.name),el('small',sizeSummary(row),'sizes'));
+  if(families.length){const dots=paletteSwatches(families);dots.title=families.map(f=>colorFamilies[f].name).join(', ');desc.append(dots);}
   add.append(art,desc);
-  const count=el('span',unused.length+'/'+max,'count');count.title='Available / total';
+  const count=el('span',unused.length?unused.length+' of '+max+' left':'Out of stock','count');count.title='In stock / total copies';
   const info=button('···',()=>detail(row.id),'info');info.setAttribute('aria-label','See sizes and quantity for '+row.name);
   card.append(add,count,info);list.append(card);
  }
- $('stock-summary').textContent=free+' of '+total+' available · '+itemsById.size+' designs';
+ $('stock-summary').textContent=free+' of '+total+' in stock · '+itemsById.size+' designs';
  $('empty').hidden=list.children.length!==0;
+}
+function sizeSummary(row){
+ const seen=new Set(),parts=[];
+ for(const slot of slots(row).length?slots(row):[row.id+':0']){
+  const {v,w,h}=actualSlot(row,slot),size=mm(w)+' × '+mm(h);
+  if(seen.has(size))continue;seen.add(size);
+  parts.push((['Small','Medium','Large'].includes(v.label)?v.label[0]+' ':'')+size);
+ }
+ return parts.join(' · ')+' mm';
+}
+function colorFilters(){
+ const box=$('color-filter');
+ const all=button('All colors',()=>{colorFilter='';colorFilters();gallery();});
+ all.setAttribute('aria-pressed',String(!colorFilter));if(!colorFilter)all.classList.add('active');
+ box.replaceChildren(all);
+ for(const [family,info] of Object.entries(colorFamilies)){
+  const b=button('',()=>{colorFilter=colorFilter===family?'':family;colorFilters();gallery();},'color-chip');
+  const dot=el('i');dot.style.background=info.css;b.append(dot,el('span',info.name));
+  b.setAttribute('aria-pressed',String(colorFilter===family));if(colorFilter===family)b.classList.add('active');
+  box.append(b);
+ }
 }
 const imgs=new Map(), rotated=new Map(), masks=new Map();
 function getImage(src){
@@ -607,36 +630,72 @@ function removeUneditedExample(){
  });
  if(unchanged)state.items=[];
 }
+// Artist's picks: each one is built from a single sticker color palette and shown on the tumbler finish that suits it.
 const styles=[
  {
-  title:'Pastel Brushstrokes',
-  hero:{dark:[2,7,78],light:[3,76,85]},
-  echo:{dark:[78,2,53,7],light:[4,85,11,8]},
-  sweep:[14,26,50,20,87],shapes:[9,21,44,10,24,25,22],small:[19,84,36,39,47,51,91,92,29,18],
-  icons:{dark:[63,82,79,62,65],light:[64,6,61,60,58]},
+  id:'pastel',title:'Pastel Dream',cup:'white',colors:['mint','lilac','pink','yellow','blue'],
+  hero:{dark:[1,77,7],light:[3,4,80]},
+  echo:{dark:[78,7,53,55],light:[8,11,85,13,67]},
+  sweep:[26,87,20,27],shapes:[22,24,25,21,10,44,23],small:[18,15,16,42,89,91,29,19,39,43],
+  icons:{dark:[79,62,59,90],light:[6,61,60,58,64]},
  },
  {
-  title:'Skies and Stars',
-  hero:{dark:[1,7,68],light:[80,11,85]},
-  echo:{dark:[7,78,55,66],light:[4,8,81,13]},
-  sweep:[20,50,35,87,34],shapes:[44,28,21,22,23,46],small:[84,19,40,91,29,32,47,49,92],
-  icons:{dark:[62,82,65,63,79],light:[61,6,64,60,58]},
+  id:'citrus',title:'Sunny Citrus',cup:'sage',colors:['yellow','peach'],
+  hero:{dark:[1,77,7],light:[80,3,4]},
+  echo:{dark:[78,7,53],light:[11,8,85]},
+  sweep:[35,87,14,34],shapes:[9,21,28,14],small:[84,19,15,29,31,36,41,92,40],
+  icons:{dark:[62,59,90,79],light:[58,60,6,61]},
  },
  {
-  title:'Hearts and Bows',
-  hero:{dark:[55,56,68,78],light:[54,57,67,69]},
-  echo:{dark:[68,2,75,78],light:[67,13,76,85]},
-  sweep:[26,30,14,88,50],shapes:[10,24,25,44,46,9,22],small:[18,36,38,39,49,51,43,92,47,5,15],
-  icons:{dark:[79,62,59,73,63],light:[6,58,61,74,64]},
+  id:'berry',title:'Berry Bloom',cup:'taupe',colors:['berry','pink','lilac'],
+  hero:{dark:[2,68,77],light:[76,67,69]},
+  echo:{dark:[78,7,55,56],light:[85,8,54,57]},
+  sweep:[86,30,88,26],shapes:[48,10,24,25,46],small:[37,17,47,49,38,39,43,89,18,91,5],
+  icons:{dark:[79,62,63,73],light:[6,61,64,74]},
  },
  {
-  title:'Energy and Color',
-  hero:{dark:[1,77,75],light:[81,52,83,80]},
-  echo:{dark:[70,75,77,1],light:[83,52,81,85]},
-  sweep:[35,87,20,50,86,14],shapes:[22,23,21,44,45,28],small:[31,42,43,84,19,40,32,37,92],
-  icons:{dark:[71,72,73,90,65],light:[71,74,60,6,58]},
+  id:'ocean',title:'Ocean Breeze',cup:'black',colors:['blue','mint','lilac'],
+  hero:{dark:[1,75,53],light:[83,4,52]},
+  echo:{dark:[7,70,78],light:[8,11,85]},
+  sweep:[50,20,27],shapes:[44,22,23,45,25],small:[42,49,91,32,19,16,29],
+  icons:{dark:[62,82,72,90,79],light:[61,60,58,6]},
+ },
+ {
+  id:'mono',title:'Black & White',cup:'sage',colors:['black','white'],
+  hero:{dark:[4,3,52,1],light:[4,3,52,1]},
+  echo:{dark:[8,85,7,78,13],light:[8,85,7,78,13]},
+  sweep:[],shapes:[],small:[6,79],
+  icons:{dark:[58,59,60,90,61,62,72,73,74,63,64],light:[58,59,60,90,61,62,72,73,74,63,64]},
  },
 ];
+const paletteIndex=new Map(styles.map((style,i)=>[style.id,i]));
+const cupOf=key=>styles[paletteIndex.get(key)].cup;
+const titleOf=key=>styles[paletteIndex.get(key)].title;
+// Color families of the stickers in stock, shown and filterable in the gallery.
+const colorFamilies={
+ yellow:{name:'Yellow',css:'#f4d65e'},peach:{name:'Peach',css:'#f6a77c'},red:{name:'Red',css:'#d9564f'},
+ pink:{name:'Pink',css:'#f6b3cf'},berry:{name:'Berry',css:'#9c2f5f'},lilac:{name:'Lilac',css:'#b79be0'},
+ mint:{name:'Mint',css:'#9fe0c8'},blue:{name:'Blue',css:'#4fa9dc'},black:{name:'Black',css:'#25222b'},white:{name:'White',css:'#ffffff'},
+};
+const stickerColors=(()=>{
+ const groups={
+  yellow:[15,19,21,28,29,31,34,35,40,51,80,84,87],
+  peach:[9,14,31,36,41,80,92],
+  red:[5,51],
+  pink:[10,16,18,24,26,38,40,43,67,88,89],
+  berry:[17,37,47,48,49,86],
+  lilac:[25,30,32,39,46,91],
+  mint:[22,23,27,42,49,50,71],
+  blue:[20,44,45,50,51],
+  black:[3,4,6,8,11,13,33,52,54,57,58,60,61,64,67,69,74,76,80,81,83,85],
+  white:[1,2,7,12,53,55,56,59,62,63,65,66,68,70,72,73,75,77,78,79,82,90],
+ };
+ const map=new Map();
+ for(const [family,ids] of Object.entries(groups))for(const id of ids){
+  const list=map.get(String(id))||[];list.push(family);map.set(String(id),list);
+ }
+ return map;
+})();
 let recentStyle=-1;
 const randomized=(values,random=Math.random)=>values.map(value=>[random(),value]).sort((a,b)=>a[0]-b[0]).map(entry=>entry[1]);
 function footprint(p,cup=state.cup){
@@ -703,14 +762,13 @@ function shuffleLayout(){
 }
 const artistPicks=new Map();
 const artistCards=new Map();
-const artistLikesKey='milyenzo-artist-likes-v1';
+const artistLikesKey='milyenzo-artist-likes-v2';
 const artistLikes=new Set();
 try{
  const savedLikes=JSON.parse(localStorage.getItem(artistLikesKey)||'[]');
- if(Array.isArray(savedLikes))for(const color of savedLikes)if(Object.hasOwn(finish,color))artistLikes.add(color);
+ if(Array.isArray(savedLikes))for(const key of savedLikes)if(paletteIndex.has(key))artistLikes.add(key);
 }catch{}
 let selectedArtistColor=null;
-const artistStyles={taupe:0,sage:3,black:1,white:2};
 let artistRenderer=null,artistTexture=null,artistContext=null,artistKey='',artistModelKey='',uploadedPick=null;
 function seeded(seed){
  return ()=>{
@@ -724,8 +782,8 @@ function initArtistRenderer(){
  artistContext=artistTexture.getContext('2d');
  try{artistRenderer=new Tumbler(document.createElement('canvas'),artistTexture);}catch{artistRenderer={};}
 }
-function paintArtist(color){
- const pick=artistPicks.get(color),canvas=artistCards.get(color)?.canvas;
+function paintArtist(key){
+ const pick=artistPicks.get(key),canvas=artistCards.get(key)?.canvas,color=cupOf(key);
  if(!pick?.atlas||!canvas?.isConnected)return;
  const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d');
  ctx.clearRect(0,0,w,h);
@@ -752,14 +810,14 @@ function paintArtist(color){
   if(first<slice)ctx.drawImage(pick.atlas,0,0,(slice-first)*tw,th,x+width*first/slice,y,width*(slice-first)/slice,height);
  }
 }
-function previewArtist(color,pick){
+function previewArtist(key,pick){
  const imgsToLoad=pick.items.map(p=>getImage(actual(p).v.src).decode().catch(()=>{}));
  return Promise.all(imgsToLoad).then(()=>{
-  if(artistPicks.get(color)!==pick)return;
+  if(artistPicks.get(key)!==pick)return;
   initArtistRenderer();
   const atlas=document.createElement('canvas');atlas.width=1024;atlas.height=1024;
-  composeAtlas(atlas.getContext('2d'),{...state.cup,color},pick.items);
-  pick.atlas=atlas;paintArtist(color);
+  composeAtlas(atlas.getContext('2d'),{...state.cup,color:cupOf(key)},pick.items);
+  pick.atlas=atlas;paintArtist(key);
  });
 }
 function artistTurn(color,yaw){
@@ -812,7 +870,7 @@ function artistArrows(color){
    const cam=artistPicks.get(color)?.camera;if(cam)artistTurn(color,cam.yaw+dir*30);
   });
   b.append($(id).querySelector('svg').cloneNode(true));
-  b.setAttribute('aria-label','Rotate '+finish[color].name.toLowerCase()+' tumbler '+label);item.append(b);
+  b.setAttribute('aria-label','Rotate the '+titleOf(color)+' tumbler '+label);item.append(b);
  }
  return item;
 }
@@ -827,25 +885,30 @@ function selectArtist(color){
  const open=$('artist-open'),shuffle=$('artist-shuffle');
  $('artist-action-bar').hidden=false;
  open.disabled=!artistPicks.get(color)?.items.length;
- open.setAttribute('aria-label','Open the '+finish[color].name+' design in Studio');
- shuffle.setAttribute('aria-label','Shuffle the '+finish[color].name+' design');
+ open.setAttribute('aria-label','Open the '+titleOf(color)+' design in Studio');
+ shuffle.setAttribute('aria-label','Shuffle the '+titleOf(color)+' design');
 }
-function mixArtist(color,first=false){
- const previous=artistPicks.get(color);
- const styleIndex=first?artistStyles[color]:randomized(styles.map((_,i)=>i).filter(i=>i!==previous?.styleIndex))[0];
+function mixArtist(key,first=false){
+ const styleIndex=paletteIndex.get(key),cup=cupOf(key);
  const finder=first?seeded(4319+styleIndex*6733):Math.random;
- const pick={styleIndex,items:suggestLayout(color,styleIndex,finder),camera:{yaw:9}};
- artistPicks.set(color,pick);
- const card=artistCards.get(color);
- card.style.textContent=styles[pick.styleIndex].title;
- if(color===selectedArtistColor)$('artist-open').disabled=!pick.items.length;
- card.canvas.setAttribute('aria-label',finish[color].name+' with '+styles[pick.styleIndex].title+' · Drag sideways or use the arrows to rotate');
- previewArtist(color,pick);
+ const pick={styleIndex,items:suggestLayout(cup,styleIndex,finder),camera:{yaw:9}};
+ artistPicks.set(key,pick);
+ const card=artistCards.get(key);
+ card.style.textContent=finish[cup].name+' tumbler · '+pick.items.length+' stickers';
+ if(key===selectedArtistColor)$('artist-open').disabled=!pick.items.length;
+ card.canvas.setAttribute('aria-label',titleOf(key)+' palette, '+finish[cup].name.toLowerCase()+' tumbler · Drag sideways or use the arrows to rotate');
+ previewArtist(key,pick);
+}
+function paletteSwatches(families){
+ const row=el('span',undefined,'swatches');row.setAttribute('aria-hidden','true');
+ for(const family of families){const dot=el('i');dot.style.background=colorFamilies[family].css;dot.title=colorFamilies[family].name;row.append(dot);}
+ return row;
 }
 function showArtist(){
  if(!artistCards.size){
-  for(const [color,finishInfo] of Object.entries(finish)){
-   const card=el('article',undefined,'artist-card');card.dataset.finish=color;
+  for(const palette of styles){
+   const color=palette.id;
+   const card=el('article',undefined,'artist-card');card.dataset.finish=palette.cup;card.dataset.palette=color;
    const preview=el('div',undefined,'artist-preview');
    const cv=el('canvas');cv.width=360;cv.height=470;cv.setAttribute('role','img');cv.tabIndex=0;bindArtistOrbit(color,cv);preview.append(cv,artistArrows(color));
    const badge=el('span','Selected','artist-selected');badge.hidden=true;preview.append(badge);
@@ -855,12 +918,12 @@ function showArtist(){
     try{localStorage.setItem(artistLikesKey,JSON.stringify([...artistLikes]));}
     catch{showToast('Likes will stay available in this tab.');}
    },'artist-like');
-   like.setAttribute('aria-label','Like '+finishInfo.name);
+   like.setAttribute('aria-label','Like '+palette.title);
    like.setAttribute('aria-pressed',String(artistLikes.has(color)));
    like.append($('artist-heart-icon').content.cloneNode(true));preview.append(like);
    const style=el('span',undefined,'artist-style'),select=button('',()=>selectArtist(color),'artist-meta');
    select.setAttribute('aria-pressed','false');
-   select.append(el('span',finishInfo.name,'artist-color'),style);
+   select.append(el('span',palette.title,'artist-color'),paletteSwatches(palette.colors),style);
    card.append(preview,select);
    artistCards.set(color,{root:card,canvas:cv,style,select,badge});$('artist-grid').append(card);
   }
@@ -868,7 +931,7 @@ function showArtist(){
  const nextKey=JSON.stringify([state.cup.top,state.cup.bottom,state.cup.height,state.adjustments,state.dimensions,state.calibration,state.custom.map(row=>[row.id,row.variants[0].w,row.variants[0].h])]);
  if(nextKey===artistKey)return;
  artistKey=nextKey;
- for(const color of Object.keys(finish))mixArtist(color,true);
+ for(const palette of styles)mixArtist(palette.id,true);
 }
 function clearLayout(){
  if(state.items.length)remember();
@@ -884,7 +947,7 @@ $('new').onclick=clearLayout;
 $('shuffle').onclick=shuffleLayout;$('gallery-request').onclick=openGalleryRequest;
 $('artist-open').onclick=()=>{
  const pick=artistPicks.get(selectedArtistColor);
- if(pick?.items.length)applySuggestion(selectedArtistColor,pick.styleIndex,pick.items);
+ if(pick?.items.length)applySuggestion(cupOf(selectedArtistColor),pick.styleIndex,pick.items);
 };
 $('artist-shuffle').prepend($('shuffle').querySelector('svg').cloneNode(true));
 $('artist-shuffle').onclick=()=>{if(selectedArtistColor)mixArtist(selectedArtistColor);};
@@ -897,6 +960,7 @@ $('studio-tab').onclick=()=>{
 mobileLayout.addEventListener('change',updateMobileNavigation);
 $('add-to-cart').onclick=addToCart;
 $('search').addEventListener('input',gallery);
+colorFilters();
 $('filter').addEventListener('click',e=>{
  const b=e.target.closest('[data-cat]');if(!b)return;
  cat=b.dataset.cat;
