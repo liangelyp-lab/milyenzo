@@ -791,7 +791,7 @@ function customPortraits(){
  const chat=whatsappLink('Hi milyenzo_! I would like a custom portrait from my photo.');
  const link=el('a',chat?'Order on WhatsApp':'Order on Instagram · @milyenzo_','order-link');
  link.href=chat||instagramChat;link.target='_blank';link.rel='noopener noreferrer';
- box.append(grid,tagline,el('p','Send us a photo and we turn it into a painted-style portrait, printed on your tumbler in the colors you choose. A perfect gift for pets, kids and couples.','portrait-text'),footer(button('Close',closeDialog),link));
+ box.append(grid,tagline,el('p','Your favorite photo, turned into a painted-style portrait and printed on your tumbler. A gift they\'ll keep forever.','portrait-text'),footer(button('Close',closeDialog),link));
  openDialog('Custom portraits',box);
  dlg.classList.add('portraits-dialog');
 }
