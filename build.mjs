@@ -53,6 +53,6 @@ await Promise.all([
  writeFile(file('dist/index.html'),html),
  writeFile(file('dist/admin.html'),(await text('admin.template')).replace('/*__DATA__*/',()=>sections.DATA)),
  cp(file('icons/'),file('dist/icons/'),{recursive:true}),
- cp(file('promo/'),file('dist/promo/'),{recursive:true}),
+ cp(file('promo/'),file('dist/promo/'),{recursive:true}).catch(error=>{if(error.code!=='ENOENT')throw error;}),
  cp(file('manifest.webmanifest'),file('dist/manifest.webmanifest')),
 ]);

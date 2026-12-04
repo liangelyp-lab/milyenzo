@@ -773,12 +773,11 @@ function customOrder(){
 }
 // Custom portraits: a promo preview of Mily's painted portraits. Add new examples here (files go in promo/).
 const portraitExamples=[
- {src:'/promo/portrait-acrylic.jpg',alt:'Painted portrait of a man with round glasses and a grey beard in front of colorful burger posters',caption:'Acrylic portrait'}
 ];
 function customPortraits(){
  const box=el('div');
  box.append(el('p','Send us a photo and we turn it into a one-of-a-kind painted illustration: bold flat colors, hand-painted outlines and simple shapes. Perfect for gifts, pets, couples and family.'));
- const grid=el('div',undefined,'portrait-grid');
+ const grid=el('div',undefined,'portrait-grid');grid.hidden=!portraitExamples.length;
  grid.dataset.count=portraitExamples.length;
  for(const [k,ex] of portraitExamples.entries()){
   const card=el('figure',undefined,'portrait-card'+(k===1||portraitExamples.length===1?' featured':''));
