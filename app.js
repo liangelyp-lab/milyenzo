@@ -779,7 +779,6 @@ const portraitExamples=[
 ];
 function customPortraits(){
  const box=el('div');
- box.append(el('p','Send us a photo and we turn it into a one-of-a-kind painted portrait on your tumbler: textured, hand-painted brush strokes in the colors you choose. Perfect for gifts, pets, kids, couples and family.'));
  const grid=el('div',undefined,'portrait-grid');grid.hidden=!portraitExamples.length;
  grid.dataset.count=portraitExamples.length;
  for(const [k,ex] of portraitExamples.entries()){
@@ -792,7 +791,7 @@ function customPortraits(){
  const chat=whatsappLink('Hi milyenzo_! I would like a custom portrait from my photo.');
  const link=el('a',chat?'Order on WhatsApp':'Order on Instagram · @milyenzo_','order-link');
  link.href=chat||instagramChat;link.target='_blank';link.rel='noopener noreferrer';
- box.append(grid,tagline,el('p','Send your photo in the chat and we will confirm style, size, price and delivery.','fine-print'),footer(button('Close',closeDialog),link));
+ box.append(grid,tagline,el('p','Send us a photo and we turn it into a painted-style portrait, printed on your tumbler in the colors you choose. A perfect gift for pets, kids and couples.','portrait-text'),footer(button('Close',closeDialog),link));
  openDialog('Custom portraits',box);
  dlg.classList.add('portraits-dialog');
 }
@@ -802,8 +801,8 @@ function typeTagline(node,text){
  const shown=el('span');shown.setAttribute('aria-hidden','true');node.append(shown);
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){shown.textContent=text;node.classList.add('done');return;}
  let i=0;
- const step=()=>{if(!node.isConnected)return;shown.textContent=text.slice(0,++i);if(i<text.length)setTimeout(step,text[i-1]===' '?110:65);else node.classList.add('done');};
- setTimeout(step,450);
+ const step=()=>{if(!node.isConnected)return;shown.textContent=text.slice(0,++i);if(i<text.length)setTimeout(step,text[i-1]===' '?55:32);else node.classList.add('done');};
+ setTimeout(step,250);
 }
 function makeLettering(text,ink,size){
  const maxWidth=Math.min(92,Math.PI*state.cup.top*.33);
