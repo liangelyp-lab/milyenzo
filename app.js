@@ -244,7 +244,8 @@ function inspector(){
  }
  const a=actual(p), line=el('div');
  line.append(el('strong',itemsById.get(p.item).name));
- line.append(el('small',mm(a.w)+' × '+mm(a.h)+' mm '+(a.measured||state.anchor?'· '+Math.round(p.rot)+'°':'estimated · '+Math.round(p.rot)+'°')));
+ const inches=n=>(Math.round(n/25.4*10)/10)+'″';
+ line.append(el('small',(a.v.label?a.v.label+' · ':'')+inches(a.w)+' wide × '+inches(a.h)+' tall · '+Math.round(p.rot)+'°'));
  const actions=el('div',undefined,'row');
  actions.append(button('−15°',()=>rotatePiece(-15)),button('+15°',()=>rotatePiece(15)),button('Bring to front',()=>{
   remember();state.items=state.items.filter(v=>v.id!==p.id).concat(p);render();
@@ -409,7 +410,7 @@ function gallery(){
   const ready=picking?slots(row).length>0:unused.length>0,chosen=Boolean(picking?.chosen.includes(row.id));
   const card=el('article',undefined,'card'+(ready?'':' spent')+(chosen?' chosen':''));
   const add=el('button',undefined,'add');add.type='button';add.disabled=!ready;
-  add.setAttribute('aria-label',(picking?(chosen?'Unselect ':'Select '):'Place ')+row.name+', '+unused.length+' available');
+  add.setAttribute('aria-label',(picking?(chosen?'Unselect ':'Select '):'Place ')+row.name+', '+sizeSummary(row)+', '+unused.length+' available');
   if(picking)add.setAttribute('aria-pressed',String(chosen));
   add.draggable=!picking&&!!unused.length;
   add.addEventListener('click',()=>{
@@ -423,9 +424,9 @@ function gallery(){
   const img=el('img');img.src=sample.v.src;img.alt='';img.draggable=false;img.loading='lazy';
   const art=el('div',undefined,'art');art.append(img);
   art.style.background=finish[state.cup.color].css; // preview on the chosen bottle color
-  const desc=el('div',undefined,'desc');desc.append(el('strong',row.name),el('small',sizeSummary(row),'sizes'));
-  if(families.length){const dots=paletteSwatches(families);dots.title=families.map(f=>colorFamilies[f].name).join(', ');desc.append(dots);}
-  add.append(art,desc);
+  // Cards show the art only; the name and sizes appear once the sticker is on the bottle.
+  add.title=row.name;
+  add.append(art);
   const left=picking?slots(row).length:unused.length;
   const count=el('span',chosen?'✓ '+(picking.chosen.indexOf(row.id)+1):left?left+' left':'Out of stock','count');count.title='Copies you can still add';
   const info=button('···',()=>detail(row.id),'info');info.setAttribute('aria-label','See sizes and quantity for '+row.name);
@@ -685,7 +686,7 @@ function detail(id){
 }
 function productDetails(){
  const box=el('div');
- box.append(el('p','Insulated stainless steel water bottle with a push-button lid: sip through the built-in straw or tilt back and swig from the spout. Start with a color palette, then add phrases, icons, lettering, and photo add-ons on top.'));
+ box.append(el('p','Insulated stainless steel water bottle with a push-button lid: sip through the built-in straw or tilt back and swig from the spout. Start with a color palette, then add phrases and icons on top.'));
  const specs=el('dl',undefined,'product-specs');
  for(const [label,value] of [
   ['Bottle','Owala FreeSip 24 oz'],
@@ -694,7 +695,7 @@ function productDetails(){
   ['Diameter','7.9 cm (3.1 in)'],
   ['Lid','Push-button flip lid with straw and spout, carry loop'],
   ['Color',Object.values(finish).map(f=>f.name).join(', ')],
-  ['Personalization','Stickers, lettering, and photo add-ons on the bottle body']
+  ['Personalization','Color palette, phrases and icons on the bottle body']
  ]){
   const row=el('div');row.append(el('dt',label),el('dd',value));specs.append(row);
  }
@@ -1190,8 +1191,8 @@ $('color-toggle').onclick=()=>{
 };
 $('color-close').onclick=()=>{colorOpen=false;controls();$('color-toggle').focus()};
 $('product').onclick=productDetails;
-$('add-text').onclick=writeText;
-$('photo-toggle').onclick=openPhotoPersonalization;
+$('add-text')&&($('add-text').onclick=writeText);
+$('photo-toggle')&&($('photo-toggle').onclick=openPhotoPersonalization);
 $('custom-order').onclick=customOrder;
 $('gallery-toggle').onclick=()=>setGallery(!galleryOpen,true);
 $('gallery-close').onclick=()=>setGallery(false,true);
