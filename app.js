@@ -248,7 +248,8 @@ function updateMobileNavigation(){
  document.body.dataset.screen=screen;
  $('viewbox').inert=mobileLayout.matches&&galleryOpen;
  for(const [id,section] of [['artist-toggle','picks'],['gallery-toggle','gallery'],['studio-tab','studio']]){
-  if(section===screen)$(id).setAttribute('aria-current','page');
+  // On phones the Studio tab also covers the bottle and palette steps.
+  if(section===screen||(id==='studio-tab'&&screen==='picks'))$(id).setAttribute('aria-current','page');
   else $(id).removeAttribute('aria-current');
  }
 }
@@ -708,6 +709,23 @@ function openDialog(title,body){
  if(!dlg.open)dlg.showModal();
 }
 function closeDialog(){dlg.close()}
+// On phones dialogs are bottom sheets: drag the top edge down to close.
+{
+ let start=null;
+ dlg.addEventListener('pointerdown',e=>{
+  if(!mobileLayout.matches||dlg.scrollTop>0||e.clientY-dlg.getBoundingClientRect().top>36)return;
+  start={y:e.clientY,id:e.pointerId};dlg.setPointerCapture(e.pointerId);dlg.classList.add('dragging');
+ });
+ dlg.addEventListener('pointermove',e=>{
+  if(start?.id===e.pointerId)dlg.style.translate='0 '+Math.max(0,e.clientY-start.y)+'px';
+ });
+ const end=e=>{
+  if(start?.id!==e.pointerId)return;
+  const moved=e.clientY-start.y;start=null;dlg.classList.remove('dragging');dlg.style.translate='';
+  if(e.type==='pointerup'&&moved>90)closeDialog();
+ };
+ dlg.addEventListener('pointerup',end);dlg.addEventListener('pointercancel',end);
+}
 function formLabel(text,input){
  const l=el('label',text);l.append(input);return l;
 }
@@ -1285,6 +1303,8 @@ $('add-text')&&($('add-text').onclick=writeText);
 $('photo-toggle')&&($('photo-toggle').onclick=openPhotoPersonalization);
 $('custom-order').onclick=customOrder;
 $('portraits').onclick=customPortraits;
+$('portraits-tab').onclick=customPortraits;
+$('chat-tab').onclick=customOrder;
 $('gallery-toggle').onclick=()=>setGallery(!galleryOpen,true);
 $('gallery-close').onclick=()=>setGallery(false,true);
 addEventListener('keydown',e=>{

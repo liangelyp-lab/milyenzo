@@ -470,3 +470,48 @@ body[data-screen=picks] .canvas-toolbar{display:none}
 /* The header share button moves to the studio tray on phones, where the header has no room. */
 #share-tray{display:none}
 @media(max-width:700px){#share{display:none}#share-tray{display:flex}}
+
+/* Phone app shell (Phase 4): one tab bar on every screen, a slim header, and bottom sheets. */
+@media(max-width:700px){
+ /* Tab bar: Studio · Gallery · Portraits · Chat · Cart, also during the bottle and palette steps. */
+ .tray{grid-template-columns:repeat(5,minmax(0,1fr))}
+ body[data-screen=picks] .tray{display:grid}
+ .tray>.tray-tool{min-height:var(--tap);transition:color var(--dur-tap) var(--ease),background-color var(--dur-tap) var(--ease)}
+ .tray>.tray-tool:active{transform:scale(.96)}
+ #studio-tab{order:-1}
+ .tray>.tray-tool svg{box-sizing:content-box;padding:3px 16px;border-radius:var(--radius-pill);transition:background-color var(--dur-tap) var(--ease)}
+ .tray>.tray-tool[aria-current=page]{background:none;color:var(--brand-strong)}
+ .tray>.tray-tool[aria-current=page] svg{background:var(--violet-200)}
+ /* The header keeps the logo, undo/new and Add; the rest lives in the tab bar. */
+ .mast #portraits,.mast #custom-order,.mast #cart-toggle{display:none!important}
+ .mast .icon-button{width:var(--tap);height:var(--tap)}
+ .cart-add{min-height:40px;border-radius:var(--radius-pill);padding:6px 14px}
+ .steps button{min-height:var(--tap)}
+ /* Dialogs become sheets that slide up from the bottom. */
+ dialog{
+  width:100%;max-width:100%;margin:auto 0 0;border:0;border-radius:var(--radius-md) var(--radius-md) 0 0;
+  max-height:calc(100dvh - env(safe-area-inset-top) - 24px);overscroll-behavior:contain;
+  padding:10px 16px calc(16px + env(safe-area-inset-bottom));
+  animation:sheet-up var(--dur-sheet) var(--ease);
+ }
+ dialog::before{content:"";display:block;width:40px;height:5px;margin:0 auto 12px;border-radius:var(--radius-pill);background:var(--violet-300)}
+ dialog.dragging{animation:none;transition:none;user-select:none}
+ dialog:not(.dragging){transition:translate var(--dur-sheet) var(--ease)}
+ dialog::backdrop{animation:fade-in var(--dur-sheet) var(--ease)}
+ /* Cart and checkout take the whole screen. */
+ dialog.cart-dialog{width:100%;height:calc(100dvh - env(safe-area-inset-top) - 24px)}
+ dialog.cart-dialog[open]{display:flex;flex-direction:column}
+ dialog.cart-dialog>div{flex:1 0 auto;display:flex;flex-direction:column}
+ dialog.cart-dialog>div>footer{margin-top:auto}
+ dialog.portraits-dialog{width:100%}
+ dialog footer{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));margin:16px -16px calc(-16px - env(safe-area-inset-bottom));padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line)}
+ dialog footer>*{flex:1 1 auto;min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap}
+ dialog footer>:is(.primary,.order-link){flex-grow:3}
+ /* Tap targets: at least 44px. */
+ .cart-qty button{min-width:var(--tap);height:var(--tap)}
+ .gallery-close{width:var(--tap);height:var(--tap)}
+ .filter button{min-height:40px}
+ .cart-remove,.order-secondary{min-height:36px}
+}
+@keyframes sheet-up{from{translate:0 100%}}
+@keyframes fade-in{from{opacity:0}}
