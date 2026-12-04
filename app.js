@@ -773,15 +773,18 @@ function customOrder(){
 }
 // Custom portraits: a promo preview of Mily's painted portraits. Add new examples here (files go in promo/).
 const portraitExamples=[
+ {src:'promo/portrait-pug.webp',alt:'Painted pug portrait on a cream tumbler, next to the original photo',caption:'Your pet'},
+ {src:'promo/portrait-girl.webp',alt:'Painted portrait of a girl with a tiara on a black tumbler, next to the original photo',caption:'Your little one'},
+ {src:'promo/portrait-poodle.webp',alt:'Painted poodle portrait on a mauve tumbler, next to the original photo',caption:'Your best friend'},
 ];
 function customPortraits(){
  const box=el('div');
- box.append(el('p','Send us a photo and we turn it into a one-of-a-kind painted illustration: bold flat colors, hand-painted outlines and simple shapes. Perfect for gifts, pets, couples and family.'));
+ box.append(el('p','Send us a photo and we turn it into a one-of-a-kind painted portrait on your tumbler: textured, hand-painted brush strokes in the colors you choose. Perfect for gifts, pets, kids, couples and family.'));
  const grid=el('div',undefined,'portrait-grid');grid.hidden=!portraitExamples.length;
  grid.dataset.count=portraitExamples.length;
  for(const [k,ex] of portraitExamples.entries()){
   const card=el('figure',undefined,'portrait-card'+(k===1||portraitExamples.length===1?' featured':''));
-  const img=el('img');img.src=ex.src;img.alt=ex.alt;img.loading='lazy';img.decoding='async';img.width=640;img.height=853;
+  const img=el('img');img.src=ex.src;img.alt=ex.alt;img.loading='lazy';img.decoding='async';img.width=1122;img.height=1402;
   card.append(img,el('figcaption',ex.caption));grid.append(card);
  }
  const chat=whatsappLink('Hi milyenzo_! I would like a custom portrait from my photo.');
