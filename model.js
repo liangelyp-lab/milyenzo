@@ -5,9 +5,10 @@ const rad=d=>d*Math.PI/180;
 const HANDLE_ANGLE=1.35, WRAP_SEAM=HANDLE_ANGLE/TAU;
 const VIEW_COS=Math.cos(rad(10)),VIEW_SIN=Math.sin(rad(10));
 // Bottle colors on offer. css is the body color shown in swatches and the flat wrap, rgb the 3D
-// body, lid the 3D lid, spout and carry loop. ink is the sticker ink that reads on the body.
+// body, parts the 3D lid pieces (collar, dome, spout cap, carry loop, button). ink is the sticker ink that reads on the body.
 const finish={
- daybreak:{css:'#ead8c8',rgb:[.86,.78,.71],lid:[.93,.9,.86],name:'Daybreak',ink:'black'}
+ daybreak:{css:'#e3dfd8',rgb:[.87,.85,.82],name:'Daybreak',ink:'black',
+  parts:{collar:[.95,.76,.56],dome:[.9,.63,.84],spout:[.91,.89,.86],loop:[.42,.2,.31],button:[.91,.82,.49]}}
 };
 function cupRadius(c,v){
  const linear=(c.top+(c.bottom-c.top)*v)/2;
@@ -81,7 +82,7 @@ class Tumbler {
   this.parts=[];this.pickParts=[];
   const store=(a,tint,decals=false,hitKind='')=>{
    const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);
-   this.parts.push({b,length:a.length/8,tint:tint?.lid??tint,lid:tint?.lid!==undefined,decals});
+   this.parts.push({b,length:a.length/8,tint:typeof tint==='number'?tint:1,part:tint?.part,decals});
    if(hitKind) this.pickParts.push({points:a,kind:hitKind});
   };
   const tube=(rows,tint,decals=false,hitKind='',segs=112)=>{
@@ -98,35 +99,38 @@ class Tumbler {
    }
    store(a,tint,decals,hitKind);
   };
-  // Owala FreeSip 24 oz: straight insulated body, a domed push-button lid with a
-  // flip-up spout at the front and a carry loop over the back. No handle.
+  // Owala FreeSip 24 oz: straight insulated body; the lid is a band (collar), a dome, a spout
+  // cap on top with a push button, and a carry loop that sweeps from the cap over to the side.
   const h=c.height,r=c.top/2,b=c.bottom/2;
   tube(Array.from({length:25},(_,j)=>{const v=j/24;return [h*(1-v),cupRadius(c,v),v]}),1,true,'body');
-  // Lid: collar, sides tapering into a rounded top.
-  tube([[h+47,0,0],[h+47,r-11,0],[h+45.5,r-6.5,0],[h+42,r-3.2,0],[h+30,r-1.6,0],[h+6,r+.2,0],[h+5.2,r+.9,0],[h+.6,r+.9,0],[h,r,0]],{lid:1});
-  // Bottom edge.
-  tube([[.05,b,0],[-1,b-.9,0],[-1.5,b-2.8,0],[-1.5,0,0]],.91);
-  // Flip-up spout cover at the front of the lid and the push button below it.
-  const phi=HANDLE_ANGLE,front=phi+Math.PI;
-  const at=(dist,angle)=>[dist*Math.sin(angle),dist*Math.cos(angle)];
-  {const [x,z]=at(r*.42,front);tube([[h+52,0,0,x,z],[h+52,9,0,x,z],[h+50.5,11.5,0,x,z],[h+46,12,0,x,z],[h+44,12,0,x,z]],{lid:.9},false,'block',36);}
-  {const [x,z]=at(r-3.4,front);tube([[h+36,0,0,x,z],[h+36,4.6,0,x,z],[h+30,4.6,0,x,z],[h+24,3.8,0,x,z],[h+24,0,0,x,z]],{lid:.8},false,'block',24);}
-  // Carry loop: an arch over the back of the lid, in the plane through the axis at the seam.
+  tube([[.05,b,0],[-1,b-.9,0],[-1.5,b-2.8,0],[-1.5,0,0]],.94);
+  tube([[h+13.5,r-.6,0],[h+13,r+.35,0],[h+.8,r+.35,0],[h,r,0]],{part:'collar'});
+  tube([[h+46,0,0],[h+46,r-17,0],[h+45,r-11,0],[h+41.5,r-5.5,0],[h+34,r-1.8,0],[h+22,r-.4,0],[h+13.5,r-.6,0]],{part:'dome'});
+  const phi=HANDLE_ANGLE,at=(dist,angle)=>[dist*Math.sin(angle),dist*Math.cos(angle)];
+  {const [x,z]=at(r*.14,phi+Math.PI);tube([[h+63,0,0,x,z],[h+63,13,0,x,z],[h+61.5,16.5,0,x,z],[h+57,18,0,x,z],[h+42,18,0,x,z]],{part:'spout'},false,'block',48);}
+  {const [x,z]=at(r-1.2,phi-.55);tube([[h+22,0,0,x,z],[h+22,4.2,0,x,z],[h+15,4.2,0,x,z],[h+15,0,0,x,z]],{part:'button'},false,'block',20);}
+  // Carry loop: a flat band in the plane through the axis at the seam.
+  const knots=[[-r*.05,h+54],[r*.35,h+52.5],[r*.7,h+48.5],[r-.5,h+42],[r+3.2,h+34],[r+3.6,h+26],[r+1.2,h+19.5],[r-1.5,h+17.5]];
   const path=[];
-  for(let i=0;i<=24;i++){const t=Math.PI*i/24;path.push([r*.62+r*.38*Math.cos(t),h+44+26*Math.sin(t)]);}
+  const sample=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+  for(let i=0;i<knots.length-1;i++){
+   const a=knots[Math.max(0,i-1)],b=knots[i],c=knots[i+1],d=knots[Math.min(knots.length-1,i+2)];
+   for(let j=0;j<6;j++)path.push([sample(a[0],b[0],c[0],d[0],j/6),sample(a[1],b[1],c[1],d[1],j/6)]);
+  }
+  path.push(knots.at(-1));
   const loop=[];
   const pp=(i,j)=>{
    const [x,y]=path[i], A=path[Math.max(0,i-1)],B=path[Math.min(path.length-1,i+1)];
    const len=Math.hypot(B[0]-A[0],B[1]-A[1]),dx=(B[0]-A[0])/len,dy=(B[1]-A[1])/len;
    const th=j/20*TAU, nr=-dy*Math.cos(th),ny=dx*Math.cos(th),nt=Math.sin(th);
-   const R=x+nr*3.4,T=nt*6.5;
-   return [R*Math.sin(phi)+T*Math.cos(phi),y+ny*3.4,R*Math.cos(phi)-T*Math.sin(phi),nr*Math.sin(phi)+nt*Math.cos(phi),ny,nr*Math.cos(phi)-nt*Math.sin(phi),0,0];
+   const R=x+nr*2.8,T=nt*11;
+   return [R*Math.sin(phi)+T*Math.cos(phi),y+ny*2.8,R*Math.cos(phi)-T*Math.sin(phi),nr*Math.sin(phi)+nt*Math.cos(phi),ny,nr*Math.cos(phi)-nt*Math.sin(phi),0,0];
   };
   for(let i=0;i<path.length-1;i++)for(let j=0;j<20;j++){
    const A=pp(i,j),B=pp(i,j+1),C=pp(i+1,j+1),D=pp(i+1,j);
    loop.push(...A,...B,...C,...A,...C,...D);
   }
-  store(loop,{lid:.95},false,'block');
+  store(loop,{part:'loop'},false,'block');
  }
  draw(c,yaw,color,viewport){
   if(!this.gl)return;
@@ -136,7 +140,7 @@ class Tumbler {
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
   this.fit={mid:(c.height+70)/2,zoom:Math.min(rect.height/(c.height+110),rect.width/(c.top+70))*(viewport?.zoomFactor??1),w:rect.width,h:rect.height,yaw};
   const {zoom,mid}=this.fit;
-  const lid=finish[c.color]?.lid??color;
+  const parts=finish[c.color]?.parts||{};
   gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.uniform2f(this.u.viewport,W,H);gl.uniform1f(this.u.zoom,zoom*dpr);gl.uniform1f(this.u.mid,mid);gl.uniform1f(this.u.yaw,yaw);
   for(const p of this.parts){
@@ -144,7 +148,7 @@ class Tumbler {
    for(const [key,num,off] of [['position',3,0],['normal',3,12],['uv',2,24]]){
     gl.enableVertexAttribArray(this.attr[key]);gl.vertexAttribPointer(this.attr[key],num,gl.FLOAT,false,32,off);
    }
-   gl.uniform3fv(this.u.color,(p.lid?lid:color).map(v=>v*p.tint));
+   gl.uniform3fv(this.u.color,(parts[p.part]||color).map(v=>v*p.tint));
    gl.uniform1f(this.u.decals,p.decals?1:0);
    gl.drawArrays(gl.TRIANGLES,0,p.length);
   }
