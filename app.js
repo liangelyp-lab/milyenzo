@@ -773,9 +773,9 @@ function customOrder(){
 }
 // Custom portraits: a promo preview of Mily's painted portraits. Add new examples here (files go in promo/).
 const portraitExamples=[
- {src:'promo/portrait-pug.webp',alt:'Painted pug portrait on a cream tumbler, next to the original photo',caption:'Your pet'},
- {src:'promo/portrait-girl.webp',alt:'Painted portrait of a girl with a tiara on a black tumbler, next to the original photo',caption:'Your little one'},
- {src:'promo/portrait-poodle.webp',alt:'Painted poodle portrait on a mauve tumbler, next to the original photo',caption:'Your best friend'},
+ {src:'promo/portrait-pug.webp',alt:'Painted pug portrait on a cream tumbler, next to the original photo'},
+ {src:'promo/portrait-girl.webp',alt:'Painted portrait of a girl with a tiara on a black tumbler, next to the original photo'},
+ {src:'promo/portrait-poodle.webp',alt:'Painted poodle portrait on a mauve tumbler, next to the original photo'},
 ];
 function customPortraits(){
  const box=el('div');
@@ -785,14 +785,25 @@ function customPortraits(){
  for(const [k,ex] of portraitExamples.entries()){
   const card=el('figure',undefined,'portrait-card'+(k===1||portraitExamples.length===1?' featured':''));
   const img=el('img');img.src=ex.src;img.alt=ex.alt;img.loading='lazy';img.decoding='async';img.width=1122;img.height=1402;
-  card.append(img,el('figcaption',ex.caption));grid.append(card);
+  card.append(img);grid.append(card);
  }
+ const tagline=el('p',undefined,'portrait-tagline');tagline.hidden=!portraitExamples.length;
+ typeTagline(tagline,'From your photo to your tumbler');
  const chat=whatsappLink('Hi milyenzo_! I would like a custom portrait from my photo.');
  const link=el('a',chat?'Order on WhatsApp':'Order on Instagram · @milyenzo_','order-link');
  link.href=chat||instagramChat;link.target='_blank';link.rel='noopener noreferrer';
- box.append(grid,el('p','Send your photo in the chat and we will confirm style, size, price and delivery.','fine-print'),footer(button('Close',closeDialog),link));
+ box.append(grid,tagline,el('p','Send your photo in the chat and we will confirm style, size, price and delivery.','fine-print'),footer(button('Close',closeDialog),link));
  openDialog('Custom portraits',box);
  dlg.classList.add('portraits-dialog');
+}
+// Types the tagline letter by letter (shows it at once for people who prefer less motion).
+function typeTagline(node,text){
+ node.setAttribute('aria-label',text);
+ const shown=el('span');shown.setAttribute('aria-hidden','true');node.append(shown);
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){shown.textContent=text;node.classList.add('done');return;}
+ let i=0;
+ const step=()=>{if(!node.isConnected)return;shown.textContent=text.slice(0,++i);if(i<text.length)setTimeout(step,text[i-1]===' '?110:65);else node.classList.add('done');};
+ setTimeout(step,450);
 }
 function makeLettering(text,ink,size){
  const maxWidth=Math.min(92,Math.PI*state.cup.top*.33);
