@@ -45,8 +45,8 @@ function cartTotal(){
 // Orders go to WhatsApp once the studio sets its number in shop-config.json; until then, to the Instagram chat.
 const instagramChat='https://ig.me/m/milyenzo_';
 const orderChannel=()=>shopConfig.whatsapp?'WhatsApp':'Instagram';
-function whatsappLink(text){
- const number=String(shopConfig.whatsapp||'').replace(/\D/g,'');
+function whatsappLink(text,to=shopConfig.whatsapp){
+ const number=String(to||'').replace(/\D/g,'');
  return number?'https://wa.me/'+number+'?text='+encodeURIComponent(text):'';
 }
 function lineTitle(line){
