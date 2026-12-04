@@ -84,6 +84,63 @@ function save(){
 }
 function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(save,230)}
 addEventListener('pagehide',save);
+// Shareable design links: the bottle color, palette and sticker spots travel in the URL (#d=…),
+// so a design can be reopened or sent to a friend without any server storage.
+// Photos and lettering stay out: they are too big for a link.
+const b64url={
+ encode:s=>btoa(Array.from(new TextEncoder().encode(s),c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+ decode:s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))),
+};
+const round=(n,d)=>Math.round(n*d)/d;
+function designLink(design=state){
+ const items=design.items.filter(p=>inventoryIds.has(p.item)).map(p=>{
+  const row=[p.item,jOf(p.slot),round(p.u,1e4),round(p.v,1e4),round(p.rot,10)];
+  if(p.base)row.push(1);
+  return row;
+ });
+ const data={c:design.cup.color,p:design.palette,y:Math.round(design.yaw),i:items};
+ return {url:location.href.split('#')[0]+'#d='+b64url.encode(JSON.stringify(data)),dropped:design.items.length-items.length};
+}
+function readDesignLink(){
+ const match=/[#&]d=([\w-]+)/.exec(location.hash);
+ if(!match)return null;
+ try{
+  const d=JSON.parse(b64url.decode(match[1]));
+  if(!d||!Array.isArray(d.i)||!d.i.length)return null;
+  const items=d.i.slice(0,260).map(r=>Array.isArray(r)&&Number.isInteger(r[1])?{item:String(r[0]),slot:String(r[0])+':'+r[1],u:r[2],v:r[3],rot:r[4],...(r[5]===1?{base:true}:{})}:null);
+  const design=parseProject({version:1,scaleRevision:3,cup:{color:d.c},palette:d.p,yaw:d.y,items});
+  return design.items.length?design:null;
+ }catch{return null}
+}
+function clearDesignHash(){window.history.replaceState(null,'',location.pathname+location.search)}
+// Opens a design from the link; the customer's own design stays one Undo away.
+function openSharedDesign(design){
+ const had=state.items.length>0;
+ if(had)remember();
+ state=design;selected=null;pending=null;picking=null;
+ clearDesignHash();
+ render(true,true);switchView(model?.gl?'3d':'flat');
+ showToast('Opened a shared design'+(had?' · Undo brings back yours':''));
+}
+addEventListener('hashchange',()=>{const design=readDesignLink();if(design)openSharedDesign(design);});
+async function shareDesign(link){
+ if(!link){
+  if(!state.items.length){showToast('Add your stickers first, then share your design.');return;}
+  link=designLink();
+ }
+ const {url,dropped}=link,extra=dropped?' · photos and lettering stay out of the link':'';
+ if(navigator.share&&mobileLayout.matches){
+  try{await navigator.share({title:'My milyenzo_ lab bottle',text:'Look at the bottle I designed at milyenzo_ lab',url});return;}
+  catch(error){if(error?.name==='AbortError')return;}
+ }
+ try{await navigator.clipboard.writeText(url);showToast('Design link copied'+extra);}
+ catch{
+  const field=el('input',undefined,'share-field');field.readOnly=true;field.value=url;
+  const box=el('div');
+  box.append(el('p','Copy this link to reopen your design later or send it to a friend.'+(dropped?' Photos and lettering are not included.':'')),field,footer(button('Close',closeDialog)));
+  openDialog('Share your design',box);field.select();
+ }
+}
 function showToast(value){
  const el=$('toast');el.textContent=value;el.hidden=false;
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,2900);
@@ -646,7 +703,7 @@ for(const c of [modelCanvas,flat]){
 }
 const dlg=$('dialog');
 function openDialog(title,body){
- dlg.classList.remove('cart-dialog');
+ dlg.classList.remove('cart-dialog','portraits-dialog');
  dlg.replaceChildren(el('h2',title),body);
  if(!dlg.open)dlg.showModal();
 }
@@ -711,8 +768,29 @@ function customOrder(){
  box.append(el('p','Want a made-to-order design? Tell us what you have in mind'+(chat?' on WhatsApp':' on Instagram')+'. You can send a screenshot of your design as a reference.'));
  const link=el('a',chat?'Open WhatsApp':'Open Instagram · @milyenzo_','order-link');
  link.href=chat||instagram;link.target='_blank';link.rel='noopener noreferrer';
- box.append(footer(button('Close',closeDialog),link));
+ box.append(footer(button('Close',closeDialog),button('Custom portraits',customPortraits),link));
  openDialog('Custom order',box);
+}
+// Custom portraits: a promo preview of Mily's painted portraits. Add new examples here (files go in promo/).
+const portraitExamples=[
+ {src:'/promo/portrait-acrylic.jpg',alt:'Painted portrait of a man with round glasses and a grey beard in front of colorful burger posters',caption:'Acrylic portrait'}
+];
+function customPortraits(){
+ const box=el('div');
+ box.append(el('p','Send us a photo and we turn it into a one-of-a-kind painted illustration: bold flat colors, hand-painted outlines and simple shapes. Perfect for gifts, pets, couples and family.'));
+ const grid=el('div',undefined,'portrait-grid');
+ grid.dataset.count=portraitExamples.length;
+ for(const [k,ex] of portraitExamples.entries()){
+  const card=el('figure',undefined,'portrait-card'+(k===1||portraitExamples.length===1?' featured':''));
+  const img=el('img');img.src=ex.src;img.alt=ex.alt;img.loading='lazy';img.decoding='async';img.width=640;img.height=853;
+  card.append(img,el('figcaption',ex.caption));grid.append(card);
+ }
+ const chat=whatsappLink('Hi milyenzo_! I would like a custom portrait from my photo.');
+ const link=el('a',chat?'Order on WhatsApp':'Order on Instagram · @milyenzo_','order-link');
+ link.href=chat||instagramChat;link.target='_blank';link.rel='noopener noreferrer';
+ box.append(grid,el('p','Send your photo in the chat and we will confirm style, size, price and delivery.','fine-print'),footer(button('Close',closeDialog),link));
+ openDialog('Custom portraits',box);
+ dlg.classList.add('portraits-dialog');
 }
 function makeLettering(text,ink,size){
  const maxWidth=Math.min(92,Math.PI*state.cup.top*.33);
@@ -1194,6 +1272,7 @@ $('product').onclick=productDetails;
 $('add-text')&&($('add-text').onclick=writeText);
 $('photo-toggle')&&($('photo-toggle').onclick=openPhotoPersonalization);
 $('custom-order').onclick=customOrder;
+$('portraits').onclick=customPortraits;
 $('gallery-toggle').onclick=()=>setGallery(!galleryOpen,true);
 $('gallery-close').onclick=()=>setGallery(false,true);
 addEventListener('keydown',e=>{
@@ -1204,9 +1283,16 @@ addEventListener('keydown',e=>{
 const saved=readLocal();if(saved)state=saved;
 refreshData();
 if(saved)removeUneditedExample();
+const sharedDesign=readDesignLink();
+if(sharedDesign){
+ if(state.items.length)history.push(clone(state));
+ state=sharedDesign;refreshData();clearDesignHash();
+}else if(/[#&]d=/.test(location.hash)){clearDesignHash();setTimeout(()=>showToast('That design link could not be opened.'),0);}
 loadStock();
-$('undo').disabled=true;
-view=saved&&state.items.length?(model?.gl?'3d':'flat'):'tumbler';
+$('undo').disabled=!history.length;
+view=state.items.length?(model?.gl?'3d':'flat'):'tumbler';
+if(sharedDesign)setTimeout(()=>showToast('Opened a shared design'+(history.length?' · Undo brings back yours':'')),0);
+$('share').onclick=$('share-tray').onclick=()=>shareDesign();
 new ResizeObserver(request).observe($('viewbox'));
 render(true,true);
 if(inPicker())showPicker();
