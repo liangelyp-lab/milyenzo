@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Design your tumbler with stickers from your gallery.">
+<meta name="description" content="Design your bottle with stickers from your gallery.">
 <title>milyenzo_ lab</title>
 <meta name="theme-color" content="#8759B4">
 <link rel="icon" type="image/svg+xml" href="/icons/milyenzo.svg">
@@ -13,23 +13,23 @@
 <body>
 <header class="mast">
  <div class="brand"><h1>milyenzo_<span>lab</span></h1></div>
- <div class="history-tools" aria-label="Project"><button id="undo" class="icon-button" type="button" aria-label="Undo" title="Undo" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a5 5 0 1 1 0 10h-3"/></svg></button><button id="new" class="icon-button" type="button" aria-label="New tumbler" title="New tumbler" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-9 4h10l-1.4 13H8.4L7 7Zm1.4 0h7.2m-3.6 3v6m-3-3h6"/></svg></button></div>
+ <div class="history-tools" aria-label="Project"><button id="undo" class="icon-button" type="button" aria-label="Undo" title="Undo" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a5 5 0 1 1 0 10h-3"/></svg></button><button id="new" class="icon-button" type="button" aria-label="New bottle" title="New bottle" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-9 4h10l-1.4 13H8.4L7 7Zm1.4 0h7.2m-3.6 3v6m-3-3h6"/></svg></button></div>
  <nav class="toolbar" aria-label="Cart and orders"><button id="custom-order" class="icon-button" type="button" aria-label="Custom order" title="Custom order" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.3 8.3 0 0 1-8.5 8.2 9 9 0 0 1-3.3-.6L4 20l1-4a8 8 0 0 1-1.5-4.5A8.3 8.3 0 0 1 12 3.3a8.3 8.3 0 0 1 8.5 8.2ZM8.5 11h7m-7 3h4.5"/></svg></button><button id="cart-toggle" class="icon-button cart-toggle" type="button" aria-label="Open cart" title="Open cart"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 10.2h10.7L21 7H5.7M10 19h.01m7 0h.01"/><circle cx="10" cy="19" r="1.1"/><circle cx="17" cy="19" r="1.1"/></svg><span id="cart-count" class="cart-count" aria-hidden="true" hidden>0</span></button><button id="add-to-cart" type="button" class="primary cart-add" aria-label="Add to cart"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1.5 12h-15L6 8Zm3 1V6a3 3 0 1 1 6 0v3"/></svg><span><span class="cart-long">Add to cart</span><span class="cart-short" aria-hidden="true">Add</span></span></button></nav>
 </header>
 <nav class="steps" id="steps" aria-label="Design steps">
- <button type="button" data-step="tumbler" data-n="1"><b>1</b><span>Tumbler</span></button>
+ <button type="button" data-step="tumbler" data-n="1"><b>1</b><span>Bottle</span></button>
  <button type="button" data-step="artist" data-n="2"><b>2</b><span>Palette</span></button>
  <button type="button" data-step="stickers" data-n="3"><b>3</b><span>Stickers</span></button>
  <button type="button" data-step="order" data-n="4"><b>4</b><span>Order</span></button>
 </nav>
 <main class="shell">
-<section class="workspace" aria-label="Tumbler editor">
+<section class="workspace" aria-label="Bottle editor">
  <div class="viewbox" id="viewbox">
-  <canvas id="model" aria-label="3D tumbler. Rotate horizontally with two fingers or the arrow keys." tabindex="0"></canvas>
-  <canvas id="flat" aria-label="Interactive flat tumbler wrap" tabindex="0" hidden></canvas>
-  <section class="artist" id="tumbler-step" aria-label="Choose your tumbler" hidden>
+  <canvas id="model" aria-label="3D bottle. Rotate horizontally with two fingers or the arrow keys." tabindex="0"></canvas>
+  <canvas id="flat" aria-label="Interactive flat bottle wrap" tabindex="0" hidden></canvas>
+  <section class="artist" id="tumbler-step" aria-label="Choose your bottle" hidden>
    <div class="artist-content">
-    <div class="artist-heading step-heading"><h2>Choose your tumbler</h2><p>Pick the color of your tumbler. Next you will choose the color palette that goes on it.</p></div>
+    <div class="artist-heading step-heading"><h2>Choose your bottle</h2><p>Pick the color of your bottle. Next you will choose the color palette that goes on it.</p></div>
     <div class="artist-grid tumbler-grid" id="tumbler-grid"></div>
    </div>
    <div class="artist-action-bar"><button id="tumbler-next" type="button" class="primary">Next: choose a palette</button></div>
@@ -45,11 +45,11 @@
    </div>
   </section>
   <div class="canvas-toolbar">
-   <div class="view-switch" role="group" aria-label="View"><button type="button" data-view="3d" class="active"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>3D tumbler</span></button><button type="button" data-view="flat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v13H4zM9 5.5v13m6-13v13"/></svg><span>Flat wrap</span></button></div>
+   <div class="view-switch" role="group" aria-label="View"><button type="button" data-view="3d" class="active"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>3D bottle</span></button><button type="button" data-view="flat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v13H4zM9 5.5v13m6-13v13"/></svg><span>Flat wrap</span></button></div>
    <button id="product" type="button" class="product-button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v5m0-8h.01"/></svg><span>Product</span></button>
   </div>
   <div class="stage-bottom" id="hint"><span>Drag sideways to rotate. On a touchscreen, use two fingers.</span></div>
-  <div class="orbit-dock" id="turn" role="group" aria-label="Tumbler rotation">
+  <div class="orbit-dock" id="turn" role="group" aria-label="Bottle rotation">
    <button id="left" class="icon-button" type="button" aria-label="Rotate left" title="Rotate left" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button id="front" type="button" title="Reset front view" aria-label="Reset front view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M12 10v4m-2-2h4"/></svg><span id="angle">0°</span></button><button id="right" class="icon-button" type="button" aria-label="Rotate right" title="Rotate right" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
   </div>
   <div class="inspector" id="inspector" aria-label="Selected sticker" hidden></div>
@@ -66,13 +66,9 @@
   <button id="shuffle" class="tray-tool" type="button" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h3c4.4 0 7.6 12 12 12h3m-4-4 4 4-4 4M3 18h3c1.5 0 2.8-1.4 4-3.4m4-5.2C15.3 7.3 16.5 6 18 6h3m-4-4 4 4-4 4"/></svg><span>Shuffle</span></button>
   </div>
  </div>
- <section id="color-panel" class="color-panel" aria-label="Tumbler finish" hidden>
-  <div class="panel-title"><strong>Tumbler color</strong><button id="color-close" aria-label="Close colors" type="button">×</button></div>
+ <section id="color-panel" class="color-panel" aria-label="Bottle finish" hidden>
+  <div class="panel-title"><strong>Bottle color</strong><button id="color-close" aria-label="Close colors" type="button">×</button></div>
   <div class="color-options" id="colors">
-   <button data-color="taupe" type="button"><i class="color-dot" style="background:#ad9688"></i>Taupe</button>
-   <button data-color="sage" type="button"><i class="color-dot" style="background:#739986"></i>Sage</button>
-   <button data-color="black" type="button"><i class="color-dot" style="background:#23212a"></i>Black</button>
-   <button data-color="white" type="button"><i class="color-dot" style="background:#f1e9d9"></i>Ivory</button>
   </div>
  </section>
 </section>

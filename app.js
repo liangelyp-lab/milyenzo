@@ -5,10 +5,10 @@ const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase
 const mm=n=>Number(n.toFixed(1)).toLocaleString('en-US');
 const key='taller-vasos-v1';
 const instagram='https://www.instagram.com/milyenzo_/';
-const workshopNote='If stickers overlap or fall outside the usable area, we will adjust their placement in the studio. The finished tumbler may vary slightly from the preview.';
+const workshopNote='If stickers overlap or fall outside the usable area, we will adjust their placement in the studio. The finished bottle may vary slightly from the preview.';
 const handwriting=getComputedStyle(document.documentElement).getPropertyValue('--hand').trim();
 const categoryLabels={'Íconos':'Icons',Frases:'Phrases',Formas:'Shapes'};
-const base={version:1,scaleRevision:3,cup:{top:94,bottom:67,height:181,color:'taupe'},palette:'',calibration:1,anchor:'',items:[],custom:[],adjustments:{},dimensions:{},yaw:0};
+const base={version:1,scaleRevision:3,cup:{top:80,bottom:77,height:196,color:'daybreak'},palette:'',calibration:1,anchor:'',items:[],custom:[],adjustments:{},dimensions:{},yaw:0};
 const clone=structuredClone;
 let state=clone(base), selected=null, view='3d', cat='Todas', history=[], pending=null, gesture=null, flatBox=null;
 let galleryOpen=false, colorOpen=false, lastStudioView='3d';
@@ -28,7 +28,7 @@ const validSrc=src=>typeof src==='string'&&/^data:image\/png;base64,[a-z0-9+/=]+
 function parseProject(raw){
  if(raw?.version!==1||!Array.isArray(raw.items))throw Error('Choose a milyenzo_ Lab project file.');
  const v=clone(base);
- for(const [k,min,max] of [['top',40,180],['bottom',32,180],['height',65,370]])v.cup[k]=validNumber(raw.cup?.[k],min,max)??base.cup[k];
+ // The bottle's size is fixed; designs saved on an earlier bottle take the current one.
  v.cup.color=Object.hasOwn(finish,raw.cup?.color)?raw.cup.color:base.cup.color;
  v.palette=typeof raw.palette==='string'&&paletteIndex.has(raw.palette)?raw.palette:'';
  v.calibration=validNumber(raw.calibration,.08,12)??1;
@@ -60,7 +60,7 @@ function parseProject(raw){
  v.items=raw.items.slice(0,260).flatMap(p=>{
   if(!p||typeof p.item!=='string'||!lookup.has(p.item)||typeof p.slot!=='string'||!p.slot.startsWith(p.item+':')||used.has(p.slot))return [];
   const row=lookup.get(p.item),j=Number(p.slot.slice(p.item.length+1));
-  // Stickers from shared stock are checked against it when the tumbler goes to the cart.
+  // Stickers from shared stock are checked against it when the bottle goes to the cart.
   const cap=inventoryIds.has(p.item)?999:v.adjustments[p.item]??row.variants.length;
   if(!Number.isInteger(j)||j<0||j>=cap||(totals.get(p.item)||0)>=cap)return [];
   const u=validNumber(p.u,0,1),y=validNumber(p.v,0,1),rot=validNumber(p.rot,-360,360);
@@ -170,7 +170,7 @@ function el(tag,text,cls){
 function button(label,fn,cls){
  const b=el('button',label,cls);b.type='button';b.addEventListener('click',fn);return b;
 }
-// Guided steps: 1 choose the tumbler, 2 choose a palette, 3 add stickers, 4 order.
+// Guided steps: 1 choose the bottle, 2 choose a palette, 3 add stickers, 4 order.
 const inPicker=()=>view==='artist'||view==='tumbler';
 function showPicker(){if(view==='tumbler')showTumblers();else if(view==='artist')showArtist();}
 function goStickers(){
@@ -208,7 +208,7 @@ function controls(){
  $('viewbox').classList.toggle('turning',view==='3d');
  const degrees=Math.round(mod(state.yaw,360));
  $('angle').textContent=degrees+'°';
- $('hint').firstElementChild.textContent=pending?'Click the tumbler or flat wrap to place the sticker.':view==='flat'?'Drag a sticker to move it. Both edges meet at the handle.':'Drag sideways to rotate. On a touchscreen, use two fingers.';
+ $('hint').firstElementChild.textContent=pending?'Click the bottle or flat wrap to place the sticker.':view==='flat'?'Drag a sticker to move it. Both edges meet at the back, under the carry loop.':'Drag sideways to rotate. On a touchscreen, use two fingers.';
  updateCartHeader();updateMobileNavigation();updateSteps();
 }
 function setGallery(open,focus=false){
@@ -262,7 +262,7 @@ function resizePhoto(factor){
  const max=Math.min(state.cup.height*.9/a.h,Math.PI*state.cup.top*.9/a.w,2/Math.min(a.w/base.w,a.h/base.h)*1);
  const min=.5/Math.max(a.w/base.w,a.h/base.h);
  const k=Math.min(Math.max(factor,min),Math.max(max,1));
- if(Math.abs(k-1)<.001){showToast(factor>1?'That is the largest size that fits the tumbler.':'That is the smallest size.');return;}
+ if(Math.abs(k-1)<.001){showToast(factor>1?'That is the largest size that fits the bottle.':'That is the smallest size.');return;}
  remember();state.dimensions[p.slot]={w:+(a.w*k).toFixed(1),h:+(a.h*k).toFixed(1)};
  fitPiece(p);render();
 }
@@ -279,7 +279,7 @@ function addPiece(row,slot,u=mod(state.yaw/360,1),v=.49){
  if(!packRoom(row))return;
  if(!available(row).includes(slot)){showToast('That sticker is already placed.');return;}
  const a=actualSlot(row,slot);
- if(a.h>state.cup.height&&a.w>state.cup.height){showToast('The sticker exceeds the usable height of the tumbler.');return;}
+ if(a.h>state.cup.height&&a.w>state.cup.height){showToast('The sticker exceeds the usable height of the bottle.');return;}
  remember();
  const p={id:uid(),item:row.id,slot,u,v,rot:0};
  state.items.push(p);fitPiece(p);selected=p.id;pending=null;
@@ -294,12 +294,12 @@ function previewCandidate(row,slot){
  controls();inspector();(view==='flat'?flat:modelCanvas).focus({preventScroll:true});showToast('Choose where to place '+row.name+'.');
 }
 // Stickers: the customer marks up to maxStickers phrases and icons in the gallery, and the Lab
-// places them on the tumbler over the palette; they can be moved, shuffled or changed after.
+// places them on the bottle over the palette; they can be moved, shuffled or changed after.
 let picking=null;
-// Phrases and icons come in white or black ink: white reads on the taupe and black tumblers,
-// black on ivory and sage. The gallery shows the ink that suits the chosen tumbler.
+// Phrases and icons come in white or black ink: white reads on the taupe and black bottles,
+// black on ivory and sage. The gallery shows the ink that suits the chosen bottle.
 let showAllInks=false;
-const inkFor=color=>color==='white'||color==='sage'?'black':'white';
+const inkFor=color=>finish[color]?.ink||'black';
 const inkName={white:'White',black:'Black'};
 function inkMismatch(row){
  const families=stickerColors.get(row.id)||[],ink=inkFor(state.cup.color),other=ink==='white'?'black':'white';
@@ -309,13 +309,13 @@ function inkNote(){
  const box=$('ink-note'),ink=inkFor(state.cup.color),other=ink==='white'?'black':'white';
  const toggle=button(showAllInks?'Show only '+ink:'Show '+other+' too',()=>{showAllInks=!showAllInks;gallery();},'ink-toggle');
  const dot=el('i',undefined,'ink-dot '+ink);
- box.replaceChildren(dot,el('span',showAllInks?'All inks shown · '+inkName[ink]+' suits your '+finish[state.cup.color].name+' tumbler':inkName[ink]+' stickers for your '+finish[state.cup.color].name+' tumbler'),toggle);
+ box.replaceChildren(dot,el('span',showAllInks?'All inks shown · '+inkName[ink]+' suits your '+finish[state.cup.color].name+' bottle':inkName[ink]+' stickers for your '+finish[state.cup.color].name+' bottle'),toggle);
 }
 const isPackSticker=row=>Boolean(row)&&inventoryIds.has(row.id)&&!isBase(row);
 const packStickers=(items=state.items)=>items.filter(p=>isPackSticker(itemsById.get(p.item)));
 function packRoom(row){
  if(!isPackSticker(row))return true;
- if(packStickers().length>=maxStickers){showToast('Up to '+maxStickers+' stickers per tumbler. Remove one to add another.');return false;}
+ if(packStickers().length>=maxStickers){showToast('Up to '+maxStickers+' stickers per bottle. Remove one to add another.');return false;}
  return true;
 }
 function startPicking(){
@@ -326,15 +326,15 @@ function toggleChosen(row){
  const at=picking.chosen.indexOf(row.id);
  if(at>=0)picking.chosen.splice(at,1);
  else if(picking.chosen.length<maxStickers)picking.chosen.push(row.id);
- else{showToast('Up to '+maxStickers+' stickers per tumbler. Tap one to remove it.');return;}
+ else{showToast('Up to '+maxStickers+' stickers per bottle. Tap one to remove it.');return;}
  gallery();
 }
-// Places pack stickers ([rowId, slot] pairs) at free spots over the palette, away from the handle
+// Places pack stickers ([rowId, slot] pairs) at free spots over the palette, away from the back seam
 // and from text, photos and each other. The palette pieces stay where they are.
 function scatterStickers(picks){
  const keep=state.items.filter(p=>!isPackSticker(itemsById.get(p.item)));
  state.items=keep;
- // Stickers are spread evenly around the whole wrap, apart from the handle. They may land on a
+ // Stickers are spread evenly around the whole wrap, apart from the back seam. They may land on a
  // palette stroke or beside it, but never on each other, on text or on photos.
  const occupied=[{u:WRAP_SEAM,v:.5,hu:.07,hv:.5},...keep.filter(p=>!p.base).map(p=>footprint(p))];
  const order=randomized(picks).sort((a,b)=>area(b)-area(a));
@@ -345,7 +345,7 @@ function scatterStickers(picks){
  for(const [i,[id,wanted]] of order.entries()){
   // A sticker being shuffled keeps its own copy, even if the cart now holds the rest of the stock.
   const row=itemsById.get(id),slot=wanted&&!state.items.some(p=>p.slot===wanted)?wanted:available(row)[0];if(!slot)continue;
-  // Near its own column first, then anywhere around the tumbler except the handle; if nothing is
+  // Near its own column first, then anywhere around the bottle except the back seam; if nothing is
   // free, the spot that overlaps least.
   let best=null,fewest=Infinity;
   for(let n=0;n<240&&fewest>0;n++){
@@ -373,7 +373,7 @@ function placeChosen(){
  if(inPicker())switchView(lastStudioView);
  if(mobileLayout.matches)setGallery(false);
  render(true);
- showToast(chosen.length+(chosen.length===1?' sticker':' stickers')+' on your tumbler · drag to move them');
+ showToast(chosen.length+(chosen.length===1?' sticker':' stickers')+' on your bottle · drag to move them');
 }
 function packBar(){
  const bar=$('pack-bar');bar.replaceChildren();
@@ -383,15 +383,15 @@ function packBar(){
  const actions=el('div',undefined,'pack-actions');
  if(picking){
   const n=picking.chosen.length;
-  const place=button('Place on tumbler',placeChosen,'primary');place.disabled=!n;
+  const place=button('Place on bottle',placeChosen,'primary');place.disabled=!n;
   if(placed)actions.append(button('Cancel',()=>{picking=null;gallery();}));
   actions.append(place);
   bar.append(el('strong','Choose up to '+maxStickers+' stickers'),actions,
    el('p',n?n+' of '+maxStickers+' chosen':'Tap the stickers you like below.','pack-status'));
  }else{
   actions.append(button('Change stickers',startPicking));
-  bar.append(el('strong',placed+(placed===1?' sticker':' stickers')+' on your tumbler'),actions,
-   el('p',placed<maxStickers?'Up to '+maxStickers+' · tap a sticker to add it':'That is the most per tumbler','pack-status'));
+  bar.append(el('strong',placed+(placed===1?' sticker':' stickers')+' on your bottle'),actions,
+   el('p',placed<maxStickers?'Up to '+maxStickers+' · tap a sticker to add it':'That is the most per bottle','pack-status'));
  }
  bar.classList.toggle('picking',Boolean(picking));
 }
@@ -422,7 +422,7 @@ function gallery(){
   });
   const img=el('img');img.src=sample.v.src;img.alt='';img.draggable=false;img.loading='lazy';
   const art=el('div',undefined,'art');art.append(img);
-  art.style.background=finish[state.cup.color].css; // preview on the chosen tumbler color
+  art.style.background=finish[state.cup.color].css; // preview on the chosen bottle color
   const desc=el('div',undefined,'desc');desc.append(el('strong',row.name),el('small',sizeSummary(row),'sizes'));
   if(families.length){const dots=paletteSwatches(families);dots.title=families.map(f=>colorFamilies[f].name).join(', ');desc.append(dots);}
   add.append(art,desc);
@@ -507,9 +507,9 @@ function drawFlat(){
  drawHandleWrap(ctx,texture,x,y,width,height);
  ctx.strokeStyle='#3922316b';ctx.setLineDash([5,5]);ctx.strokeRect(x,y,width,height);ctx.setLineDash([]);
  ctx.font='12px system-ui';ctx.fillStyle='#493843';ctx.textAlign='center';
- ctx.fillText('Flat tumbler wrap',w/2,y-13);
- ctx.textAlign='left';ctx.fillText('Handle',x,y+height+18);
- ctx.textAlign='right';ctx.fillText('Handle',x+width,y+height+18);
+ ctx.fillText('Flat bottle wrap',w/2,y-13);
+ ctx.textAlign='left';ctx.fillText('Back',x,y+height+18);
+ ctx.textAlign='right';ctx.fillText('Back',x+width,y+height+18);
  const p=current();
  if(p){
   const a=actual(p),cx=x+mod(p.u-WRAP_SEAM,1)*width,cy=y+p.v*height,ww=a.w/(TAU*cupRadius(state.cup,p.v))*width,hh=a.h/state.cup.height*height;
@@ -666,7 +666,7 @@ function submit(label){const b=el('button',label,'primary');b.type='submit';retu
 function detail(id){
  const row=itemsById.get(id),box=el('div'),free=available(row);
  const used=state.items.filter(p=>p.item===id);
- box.append(el('p',(liveStock(row)?free.length+' in stock':free.length+' available')+' · '+used.length+' on the tumbler'));
+ box.append(el('p',(liveStock(row)?free.length+' in stock':free.length+' available')+' · '+used.length+' on the bottle'));
  const list=el('div',undefined,'detail-list');
  for(const [k,variant] of row.variants.entries()){
   const left=free.filter(slot=>jOf(slot)%row.variants.length===k);
@@ -685,27 +685,28 @@ function detail(id){
 }
 function productDetails(){
  const box=el('div');
- box.append(el('p','Insulated tumbler with a handle, lid, and straw. Start with a color palette, then add phrases, icons, lettering, and photo add-ons on top.'));
+ box.append(el('p','Insulated stainless steel water bottle with a push-button lid: sip through the built-in straw or tilt back and swig from the spout. Start with a color palette, then add phrases, icons, lettering, and photo add-ons on top.'));
  const specs=el('dl',undefined,'product-specs');
  for(const [label,value] of [
-  ['Reference model','BrüMate Era 30 oz'],
-  ['Capacity with lid','29.7 fl oz (approx. 878 mL)'],
-  ['Height with straw','24.9 cm'],
-  ['Maximum width with handle','13.7 cm'],
-  ['Available finishes','Taupe, sage, black, and ivory'],
-  ['Personalization','Stickers, lettering, and photo add-ons on the tumbler body']
+  ['Bottle','Owala FreeSip 24 oz'],
+  ['Capacity','24 fl oz (approx. 710 mL)'],
+  ['Height','27.1 cm (10.7 in)'],
+  ['Diameter','7.9 cm (3.1 in)'],
+  ['Lid','Push-button flip lid with straw and spout, carry loop'],
+  ['Color',Object.values(finish).map(f=>f.name).join(', ')],
+  ['Personalization','Stickers, lettering, and photo add-ons on the bottle body']
  ]){
   const row=el('div');row.append(el('dt',label),el('dd',value));specs.append(row);
  }
- const source=el('a','Reference model specifications','source-link');
- source.href='https://www.brumate.com/products/era-30oz-biscotti';source.target='_blank';source.rel='noopener noreferrer';
+ const source=el('a','Owala FreeSip specifications','source-link');
+ source.href='https://owalalife.com/products/freesip';source.target='_blank';source.rel='noopener noreferrer';
  box.append(specs,source,el('p',workshopNote,'fine-print'));
  box.append(footer(button('Close',closeDialog),button('Custom order',customOrder,'primary')));
- openDialog('Personalized tumbler',box);
+ openDialog('Personalized bottle',box);
 }
 function customOrder(){
  const box=el('div');
- const chat=whatsappLink('Hi milyenzo_! I would like a made-to-order tumbler design.');
+ const chat=whatsappLink('Hi milyenzo_! I would like a made-to-order bottle design.');
  box.append(el('p','Want a made-to-order design? Tell us what you have in mind'+(chat?' on WhatsApp':' on Instagram')+'. You can send a screenshot of your design as a reference.'));
  const link=el('a',chat?'Open WhatsApp':'Open Instagram · @milyenzo_','order-link');
  link.href=chat||instagram;link.target='_blank';link.rel='noopener noreferrer';
@@ -747,7 +748,7 @@ function writeText(){
  const form=el('form'),input=el('textarea',undefined,'text-input');
  input.rows=2;input.maxLength=54;input.required=true;input.placeholder='Your name or a short phrase';
  const color=dropdown([['#2b2030','Black'],['#fff9ee','Ivory'],['#c8a8ed','Lilac'],['#f4a8d0','Pink']]);
- if(state.cup.color==='black'||state.cup.color==='taupe')color.value='#fff9ee';
+ if(inkFor(state.cup.color)==='white')color.value='#fff9ee';
  const size=dropdown([['13','Small'],['18','Medium'],['23','Large']]);
  size.value='18';
  const options=el('div',undefined,'form-options');options.append(formLabel('Color',color),formLabel('Size',size));
@@ -802,7 +803,7 @@ function removeUneditedExample(){
  if(unchanged)state.items=[];
 }
 // Color palettes: fixed combos of strokes, drops, hearts and shapes that go together.
-// They form the base of every tumbler; phrases and icons from the gallery go on top.
+// They form the base of every bottle; phrases and icons from the gallery go on top.
 const baseIds=new Set([9,10,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,84,86,87,88,89,91,92].map(String));
 const isBase=row=>Boolean(row)&&baseIds.has(row.id);
 const styles=[
@@ -881,7 +882,7 @@ function suggestLayout(color,styleIndex,random=Math.random){
    }
   }
  }
- // Modeled on Mily's finished tumblers: about nine color pieces around the whole wrap. A few
+ // Modeled on Mily's finished bottles: about nine color pieces around the whole wrap. A few
  // large strokes and blots alternate top and bottom (phrases sit on them), a few mid-size shapes,
  // and a handful of hearts, stars and spirals big enough to read; no confetti of tiny accents.
  for(const [u,v] of [[-.093,.765],[.405,.815],[.72,.155],[.2,.2]])place(style.sweep,u,v,.11,.135,25);
@@ -899,7 +900,7 @@ function applySuggestion(color,index,items){
  selected=null;pending=null;state.yaw=0;
  if(view==='artist')switchView('3d');
  render(true);
- showToast(palette.id==='none'?'Plain tumbler · add phrases and icons from the Gallery':palette.title+' · '+items.length+' color pieces');
+ showToast(palette.id==='none'?'Plain bottle · add phrases and icons from the Gallery':palette.title+' · '+items.length+' color pieces');
 }
 // Shuffle moves the chosen stickers to new spots; the palette and the sticker choice stay the same.
 function shuffleLayout(){
@@ -1022,7 +1023,7 @@ function artistArrows(color){
    const cam=artistPicks.get(color)?.camera;if(cam)artistTurn(color,cam.yaw+dir*30);
   });
   b.append($(id).querySelector('svg').cloneNode(true));
-  b.setAttribute('aria-label','Rotate the '+titleOf(color)+' tumbler '+label);item.append(b);
+  b.setAttribute('aria-label','Rotate the '+titleOf(color)+' bottle '+label);item.append(b);
  }
  return item;
 }
@@ -1047,7 +1048,7 @@ function mixArtist(key,first=false){
  artistPicks.set(key,pick);
  const card=artistCards.get(key);
  card.style.textContent=key==='none'?'Only your phrases and icons':pick.items.length+' color pieces';
- card.canvas.setAttribute('aria-label',titleOf(key)+' palette, '+finish[cup].name.toLowerCase()+' tumbler · Drag sideways or use the arrows to rotate');
+ card.canvas.setAttribute('aria-label',titleOf(key)+' palette, '+finish[cup].name.toLowerCase()+' bottle · Drag sideways or use the arrows to rotate');
  previewArtist(key,pick);
 }
 function paletteSwatches(families){
@@ -1055,7 +1056,7 @@ function paletteSwatches(families){
  for(const family of families){const dot=el('i');dot.style.background=colorFamilies[family].css;dot.title=colorFamilies[family].name;row.append(dot);}
  return row;
 }
-// Step 1: the tumbler, shown plain in each color.
+// Step 1: the bottle, shown plain in each color.
 const tumblerCards=new Map();
 function paintTumbler(color){
  const canvas=tumblerCards.get(color)?.canvas;
@@ -1083,13 +1084,14 @@ function showTumblers(){
   for(const [color,info] of Object.entries(finish)){
    const card=el('article',undefined,'artist-card');card.dataset.finish=color;
    const preview=el('div',undefined,'artist-preview');
-   const cv=el('canvas');cv.width=360;cv.height=470;cv.setAttribute('role','img');cv.setAttribute('aria-label',info.name+' tumbler');
+   const cv=el('canvas');cv.width=360;cv.height=470;cv.setAttribute('role','img');cv.setAttribute('aria-label',info.name+' bottle');
    cv.addEventListener('click',()=>chooseTumbler(color));
    const badge=el('span','Selected','artist-selected');badge.hidden=true;preview.append(cv,badge);
    const select=button('',()=>chooseTumbler(color),'artist-meta');
    const name=el('span',undefined,'artist-color'),dot=el('i',undefined,'color-dot');dot.style.background=info.css;
    name.append(dot,document.createTextNode(info.name));
-   select.append(name,el('span','BrüMate Era 30 oz · lid, straw and handle','artist-style'));
+   const n=bottlesInStock(color);
+   select.append(name,el('span','Owala FreeSip 24 oz · straw, spout and carry loop'+(n===Infinity?'':n?' · '+n+' available':' · Sold out'),'artist-style'));
    card.append(preview,select);$('tumbler-grid').append(card);
    tumblerCards.set(color,{root:card,canvas:cv,select,badge});
   }
@@ -1130,7 +1132,7 @@ function showArtist(){
 function clearLayout(){
  if(state.items.length)remember();
  state.items=[];state.palette='';picking=null;selected=null;pending=null;state.yaw=0;
- render(true);switchView('tumbler');showToast('Start by choosing your tumbler');
+ render(true);switchView('tumbler');showToast('Start by choosing your bottle');
 }
 $('undo').onclick=()=>{
  if(!history.length)return;
@@ -1170,6 +1172,10 @@ $('filter').addEventListener('click',e=>{
  gallery();
 });
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
+for(const [key,info] of Object.entries(finish)){
+ const b=el('button',undefined);b.type='button';b.dataset.color=key;
+ const dot=el('i',undefined,'color-dot');dot.style.background=info.css;b.append(dot,document.createTextNode(info.name));$('colors').append(b);
+}
 document.querySelectorAll('[data-color]').forEach(b=>b.addEventListener('click',()=>{
  if(b.dataset.color===state.cup.color)return;
  remember();state.cup.color=b.dataset.color;colorOpen=false;controls();request();queueSave();gallery();

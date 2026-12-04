@@ -1,4 +1,4 @@
-// Most phrases and icons a customer can put on one tumbler (shop-config.json).
+// Most phrases and icons a customer can put on one bottle (shop-config.json).
 const maxStickers=Number.isInteger(shopConfig.maxStickers)&&shopConfig.maxStickers>0&&shopConfig.maxStickers<=40?shopConfig.maxStickers:10;
 const cartKey='milyenzo-cart-v1';
 const maxLines=12;
@@ -26,7 +26,7 @@ function readCart(){
 }
 function money(value){return new Intl.NumberFormat('en-US',{style:'currency',currency:shopConfig.currency||'USD'}).format(value);}
 function shopPrice(key){const value=shopConfig.prices?.[key];return Number.isFinite(value)&&value>=0?value:null;}
-// Price of one tumbler with its photo add-ons; null until the studio sets prices.
+// Price of one bottle with its photo add-ons; null until the studio sets prices.
 function linePrice(line){
  let total=shopPrice('tumbler');
  if(total===null)return null;
@@ -50,10 +50,20 @@ function whatsappLink(text){
 }
 function lineTitle(line){
  const palette=paletteLabel(line.palette);
- return 'Tumbler · '+finish[line.color].name+(palette?' · '+palette:'')+(line.pack?' · '+line.pack+(line.pack===1?' sticker':' stickers'):'');
+ return 'Bottle · '+finish[line.color].name+(palette?' · '+palette:'')+(line.pack?' · '+line.pack+(line.pack===1?' sticker':' stickers'):'');
 }
 function cartUnits(){return cart.reduce((total,line)=>total+line.qty,0);}
-function unitsLabel(n){return n+' '+(n===1?'tumbler':'tumblers');}
+function unitsLabel(n){return n+' '+(n===1?'bottle':'bottles');}
+// Bottles in stock per color (shop-config.json "bottles"); a color not listed has no limit.
+// The count is lowered by hand when bottles sell, like stock.json.
+function bottlesInStock(color){const n=shopConfig.bottles?.[color];return Number.isInteger(n)&&n>=0?n:Infinity;}
+function bottlesLeft(color,except=null){
+ return bottlesInStock(color)-cart.filter(line=>line.color===color&&line!==except).reduce((sum,line)=>sum+line.qty,0);
+}
+function bottleShortMessage(color){
+ const n=bottlesInStock(color),name=finish[color].name;
+ return n?'Only '+n+' '+name+' '+(n===1?'bottle':'bottles')+' available right now, and '+(n===1?'it is':'they are')+' in your cart.':name+' bottles are sold out right now.';
+}
 function updateCartHeader(){
  const units=cartUnits(),counter=$('cart-count'),toggle=$('cart-toggle');
  counter.hidden=!units;counter.textContent=units>99?'99+':String(units);
@@ -63,7 +73,7 @@ function updateCartHeader(){
  bagCount.hidden=!units;bagCount.textContent=counter.textContent;
  const add=$('add-to-cart');
  add.disabled=cartBusy||inPicker();
- add.title=inPicker()?'Finish the steps to add your tumbler':'Add to cart';
+ add.title=inPicker()?'Finish the steps to add your bottle':'Add to cart';
 }
 function saveCart(){
  try{localStorage.setItem(cartKey,JSON.stringify(cart));}
@@ -78,11 +88,12 @@ function showProof(line){
  const box=el('div'),image=el('img',undefined,'checkout-preview');
  image.src=line.proof;image.draggable=false;image.alt='Front, back, and flat wrap of the design in your cart';
  box.append(image,footer(button('Back to cart',openCart)));
- dialogForCart(lineTitle(line).replace('Tumbler','Design'),box);
+ dialogForCart(lineTitle(line).replace('Bottle','Design'),box);
 }
 function changeQuantity(line,delta,focus){
  const next=clamp(line.qty+delta,1,99);
  if(next===line.qty)return;
+ if(delta>0&&bottlesLeft(line.color)<=0){showToast(bottleShortMessage(line.color));return;}
  const short=delta>0?stockShortfall(line.pieces,line.names):[];
  if(short.length){showToast('Not enough stock for another one: '+shortList(short));return;}
  line.qty=next;saveCart();openCart();
@@ -106,7 +117,7 @@ function openCart(){
   thumb.append(image);
   const meta=el('div',undefined,'cart-meta');
   meta.append(el('h3',lineTitle(line)),
-   el('p',line.pieceCount?line.pieceCount+' '+(line.pieceCount===1?'sticker':'stickers')+' on the tumbler':'No stickers'),
+   el('p',line.pieceCount?line.pieceCount+' '+(line.pieceCount===1?'piece':'pieces')+' on the bottle, palette included':'No stickers'),
    button('Remove',()=>{
     cart=cart.filter(x=>x.id!==line.id);saveCart();openCart();
    },'cart-remove'));
@@ -115,7 +126,7 @@ function openCart(){
   meta.insertBefore(el('p',unit===null?'Price to be confirmed':money(unit)+' each','cart-price'),meta.lastElementChild);
   const amount=el('div',undefined,'cart-qty');
   const less=button('−',()=>changeQuantity(line,-1,0)),more=button('+',()=>changeQuantity(line,1,1));
-  less.disabled=line.qty<=1;more.disabled=line.qty>=99;
+  less.disabled=line.qty<=1;more.disabled=line.qty>=99||bottlesLeft(line.color)<=0;
   less.setAttribute('aria-label','Decrease quantity');more.setAttribute('aria-label','Increase quantity');
   const count=el('output',String(line.qty));count.setAttribute('aria-label','Quantity');amount.append(less,count,more);
   item.append(thumb,meta,amount);list.append(item);
@@ -163,7 +174,7 @@ function snapshotDesign(current){
   small.fillStyle=finish[cup.color].css;small.fillRect(10,16,144,140);small.drawImage(atlas,10,16,144,140);
  }
  const area={x:36,y:592,w:928,h:323};
- ctx.fillStyle='#39214f';ctx.fillText('Flat wrap · both edges meet at the handle',500,576);
+ ctx.fillStyle='#39214f';ctx.fillText('Flat wrap · both edges meet at the back',500,576);
  ctx.fillStyle=finish[cup.color].css;ctx.fillRect(area.x,area.y,area.w,area.h);
  drawHandleWrap(ctx,atlas,area.x,area.y,area.w,area.h);
  ctx.fillStyle='#65546f';ctx.font='15px system-ui';ctx.fillText('Placement preview for the studio',500,942);
@@ -171,9 +182,12 @@ function snapshotDesign(current){
 }
 async function addToCart(){
  if(cartBusy)return;
- if(inPicker()){showToast('Add your stickers first, then order.');goStickers();return;}
- if(pending){showToast('Place the pending sticker before adding the tumbler.');return;}
- if(picking){showToast('Place your chosen stickers on the tumbler first.');setGallery(true);return;}
+ if(inPicker()){
+  if(!state.items.length){showToast('Add your stickers first, then order.');goStickers();return;}
+  switchView(lastStudioView);
+ }
+ if(pending){showToast('Place the pending sticker before adding the bottle.');return;}
+ if(picking?.chosen?.length){showToast('Place your chosen stickers on the bottle first.');setGallery(true);return;}
  const cup=clone(state.cup),items=clone(state.items),art=new Map(items.map(p=>[p.id,actual(p)]));
  const addons=photoAddons(items);
  const {pieces,names}=stockPieces(items);
@@ -182,6 +196,7 @@ async function addToCart(){
   return [p.item,p.slot,p.u,p.v,p.rot,a.w,a.h];
  })]);
  const existing=cart.find(line=>line.signature===signature);
+ if(bottlesLeft(cup.color)<=0){showToast(bottleShortMessage(cup.color));openCart();return;}
  const short=stockShortfall(pieces,names);
  if(short.length){showToast('Out of stock: '+shortList(short)+'. Remove '+(short.length===1?'it':'them')+' to continue.');return;}
  if(existing){
@@ -195,7 +210,7 @@ async function addToCart(){
   const visual=snapshotDesign({cup,items,art,palette:state.palette});
   cart.push({id:uid(),color:cup.color,palette:state.palette,pack:packStickers().length,pieces,names,pieceCount:items.length,signature,qty:1,addons,photoItems:orderPhotoItems(items),...visual});
   saveCart();openCart();
- }catch{showToast('Could not prepare the tumbler preview. Try adding it again.');}
+ }catch{showToast('Could not prepare the bottle preview. Try adding it again.');}
  finally{cartBusy=false;updateCartHeader();}
 }
 function orderMessage({name='',phone='',note='',number=null,link='',total=cartTotal()}={},lines=cart){
@@ -204,11 +219,11 @@ function orderMessage({name='',phone='',note='',number=null,link='',total=cartTo
   const chosen=Object.entries(line.names||{}).filter(([field])=>{const row=itemsById.get(field.split(':')[0]);return row&&!isBase(row);})
    .map(([field,name])=>name+((line.pieces?.[field]||1)>1?' ×'+line.pieces[field]:''));
   return '• Design '+(i+1)+' · '+finish[line.color].name+(palette?' · '+palette:'')+(line.pack?' · '+line.pack+(line.pack===1?' sticker':' stickers'):'')+' · '+unitsLabel(line.qty)+
-   (unit===null?'':' · '+money(unit)+' each')+(chosen.length?'\n  Stickers: '+chosen.join(', '):'')+(addons?'\n  Per tumbler: '+addons:'');
+   (unit===null?'':' · '+money(unit)+' each')+(chosen.length?'\n  Stickers: '+chosen.join(', '):'')+(addons?'\n  Per bottle: '+addons:'');
  });
  const units=lines.reduce((sum,line)=>sum+line.qty,0);
  return [
-  'Hi milyenzo_! '+(number?'Here is my tumbler order #'+String(number).padStart(4,'0'):'I would like to order these custom tumblers')+':',
+  'Hi milyenzo_! '+(number?'Here is my bottle order #'+String(number).padStart(4,'0'):'I would like to order these custom bottles')+':',
   ...(name?['Name: '+name]:[]),...(phone?['Phone: '+phone]:[]),
   ...counts,
   'Total: '+unitsLabel(units)+(total===null?' · price to be confirmed':' · '+money(total)),
@@ -242,7 +257,7 @@ function chatOrder(lines,customer,files){
   const sent=new Set(lines.map(line=>line.id));cart=cart.filter(line=>!sent.has(line.id));saveCart();
   orderNote='';updateCartHeader();render(true);closeDialog();
  });
- box.append(el('p',first),copy,el('p','2. Send the design images'+(files.length>1?' ('+files.length+')':'')+' in the same chat, so the studio sees your tumbler'+(lines.some(line=>photoAddonLabel(line.addons))?' and your original photos':'')+'.'),
+ box.append(el('p',first),copy,el('p','2. Send the design images'+(files.length>1?' ('+files.length+')':'')+' in the same chat, so the studio sees your bottle'+(lines.some(line=>photoAddonLabel(line.addons))?' and your original photos':'')+'.'),
   el('p','We will confirm the stickers, price, payment and delivery with you there.'),footer(done,images,open));
  dialogForCart('Your order is ready',box);
 }

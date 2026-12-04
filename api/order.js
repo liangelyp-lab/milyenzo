@@ -1,5 +1,5 @@
 'use strict';
-// Receives a tumbler order: design previews and original photos arrive first in chunks (PUT),
+// Receives a bottle order: design previews and original photos arrive first in chunks (PUT),
 // then the order itself (POST) takes the stickers from shared stock and gets an order number.
 const crypto=require('node:crypto');
 const {reply,readBytes,readJson,sameOrigin,openStore,linePrice,stockField,addonKinds}=require('../lib/shop.cjs');

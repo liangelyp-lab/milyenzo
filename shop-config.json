@@ -2,6 +2,9 @@
  "currency": "USD",
  "whatsapp": "",
  "maxStickers": 10,
+ "bottles": {
+  "daybreak": 2
+ },
  "prices": {
   "tumbler": null,
   "illustration": null,

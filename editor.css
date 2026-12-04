@@ -389,7 +389,7 @@ dialog p.cart-addons{color:#634080;font-weight:600}
 .steps button.done b{background:#bd9ed9;color:#fff}
 .tray #artist-toggle,.tray #color-toggle{display:none!important}
 body[data-screen=picks] .tray{display:none}
-.tumbler-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tumbler-grid{grid-template-columns:repeat(auto-fit,minmax(0,260px));justify-content:center}
 .artist-meta .artist-color .color-dot{display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-1px}
 .step-heading{flex-direction:column;align-items:center;text-align:center}
 .step-heading p{margin:4px 0 0;font-size:13px;color:var(--mute);max-width:520px}
@@ -397,7 +397,7 @@ body[data-screen=picks] .tray{display:none}
 @media(max-width:650px){
  .steps{justify-content:space-between;gap:0;padding:6px 6px}
  .steps button{flex-direction:column;gap:2px;padding:4px 6px;font-size:11px;flex:1}
- .tumbler-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tumbler-grid{grid-template-columns:repeat(auto-fit,minmax(0,220px));justify-content:center}
  .step-heading{min-height:0;padding:12px 2px 14px}
  .step-heading h2{font-size:26px}
 }
