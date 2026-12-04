@@ -784,8 +784,7 @@ function customPortraits(){
   const img=el('img');img.src=ex.src;img.alt=ex.alt;img.loading='lazy';img.decoding='async';img.width=640;img.height=853;
   card.append(img,el('figcaption',ex.caption));grid.append(card);
  }
- // Portrait orders go to their own WhatsApp (shop-config.json "portraitsWhatsapp"), even while bottle orders use Instagram.
- const chat=whatsappLink('Hi milyenzo_! I would like a custom portrait from my photo.',shopConfig.portraitsWhatsapp||shopConfig.whatsapp);
+ const chat=whatsappLink('Hi milyenzo_! I would like a custom portrait from my photo.');
  const link=el('a',chat?'Order on WhatsApp':'Order on Instagram · @milyenzo_','order-link');
  link.href=chat||instagramChat;link.target='_blank';link.rel='noopener noreferrer';
  box.append(grid,el('p','Send your photo in the chat and we will confirm style, size, price and delivery.','fine-print'),footer(button('Close',closeDialog),link));

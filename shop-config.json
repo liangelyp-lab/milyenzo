@@ -1,6 +1,6 @@
 {
  "currency": "USD",
- "whatsapp": "",
+ "whatsapp": "+1 754 284 4806",
  "maxStickers": 10,
  "bottles": {
   "daybreak": 2
@@ -10,6 +10,5 @@
   "illustration": null,
   "strip": null,
   "polaroid": null
- },
- "portraitsWhatsapp": "+1 754 284 4806"
+ }
 }
