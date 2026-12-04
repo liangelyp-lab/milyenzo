@@ -1,0 +1,87 @@
+/* milyenzo_ lab design tokens.
+   Every color, radius, shadow and timing in editor.css comes from here.
+   Raw values are allowed only for product colors (bottle finishes, ink choices),
+   marked with a "product color" comment where they are used.
+   The style guide (dist/styleguide.html) shows all of them. */
+:root{
+ /* Violet scale, built around the brand violet (600). */
+ --violet-50:#fcf9ff;
+ --violet-100:#f4ecfb;
+ --violet-200:#e6d9f0;
+ --violet-300:#d3bfe7;
+ --violet-400:#bd9ed9;
+ --violet-500:#9a74c0;
+ --violet-600:#71469b;
+ --violet-700:#5e3a82;
+ --violet-800:#4b2c6a;
+ --violet-900:#2c2138;
+ /* Neutrals: grey with a violet tint, for text and quiet icons. */
+ --gray-400:#9a85ad;
+ --gray-500:#7a6888;
+ --gray-600:#64546f;
+ --gray-700:#4f4259;
+ --white:#fff;
+
+ /* Semantic colors. Components use these, not the scales. */
+ --paper:var(--violet-50);          /* cards, bars, inputs */
+ --surface:#f1eaf7;                 /* page background */
+ --stage:#f0e8f8;                   /* the 3D bottle stage */
+ --line:var(--violet-200);          /* borders and dividers */
+ --ink:var(--violet-900);           /* main text (AA on every surface) */
+ --mute:var(--gray-600);            /* secondary text (AA on paper) */
+ --subtle:var(--gray-400);          /* icons, placeholders; not for text */
+ --brand:var(--violet-600);         /* primary actions */
+ --brand-strong:var(--violet-700);  /* pressed / hover on primary */
+ --brand-soft:var(--violet-100);    /* selected chips, active tabs */
+ --accent:var(--violet-400);        /* highlights, focus glow */
+ --focus:#a57aca;                   /* focus ring */
+ --success:#2f7a4f;
+ --success-soft:#e5f3ea;
+ --warning:#9a5b00;                 /* low stock */
+ --warning-soft:#fff3dc;
+ --danger:#b3261e;
+ --danger-soft:#fbe4e2;
+ /* Legacy names still used in editor.css. */
+ --violet:var(--brand);
+ --lilac:var(--brand-soft);
+
+ /* Type. The hand font is for the logo and short accents only. */
+ --hand:"Milyenzo Manuscrita",cursive;
+ --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ --rounded:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Varela Round",system-ui,sans-serif;
+ --text-xs:12px;
+ --text-sm:14px;
+ --text-md:16px;
+ --text-lg:20px;
+ --text-xl:24px;
+ --text-2xl:32px;
+
+ /* Spacing, on a 4px grid. */
+ --space-1:4px;
+ --space-2:8px;
+ --space-3:12px;
+ --space-4:16px;
+ --space-6:24px;
+ --space-8:32px;
+ --space-12:48px;
+
+ /* Corners: three sizes plus circles. */
+ --radius-sm:8px;     /* inputs, chips, small buttons, thumbnails */
+ --radius-md:16px;    /* cards, sheets, dialogs */
+ --radius-pill:999px; /* pill buttons, tabs, badges */
+
+ /* Elevation. */
+ --shadow-card:0 3px 12px color-mix(in srgb,var(--violet-800) 9%,transparent);
+ --shadow-float:0 16px 44px color-mix(in srgb,var(--violet-800) 22%,transparent),0 4px 10px color-mix(in srgb,var(--violet-800) 7%,transparent);
+
+ /* Motion. */
+ --ease:cubic-bezier(.2,.7,.2,1);
+ --dur-tap:150ms;
+ --dur-sheet:250ms;
+
+ /* Layout. Phone below 700px, desktop from 1024px. */
+ --tap:44px;
+ --dock-h:76px;
+ --header-h:66px;
+}
+@media (prefers-reduced-motion:reduce){:root{--dur-tap:0ms;--dur-sheet:0ms}}
